@@ -1,42 +1,69 @@
-import type { Metadata } from "next";
-import { Inter, Space_Grotesk, Fira_Code } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
-const inter = Inter({
+/* One foundry, two voices: a condensed editorial serif for display, its grotesk sibling for reading and UI. */
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: "400",
+  variable: "--font-display",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  weight: "variable",
+  axes: ["wdth"],
+  variable: "--font-sans",
   display: "swap",
 });
 
-const firaCode = Fira_Code({
+/* Code blocks in the blog only. */
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-fira-code",
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0e13" },
+  ],
+  colorScheme: "light dark",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://arijit-samal.vercel.app"),
   title: "Arijit Samal | Data Scientist & AI Engineer",
-  description: "Portfolio of Arijit Samal - Data Scientist, AI Engineer, and ML Expert. Explore my journey, projects, and expertise in machine learning, deep learning, and artificial intelligence.",
-  keywords: ["Arijit Samal", "Data Scientist", "AI Engineer", "Machine Learning", "Deep Learning", "Portfolio", "BDMA", "Erasmus Mundus"],
+  description:
+    "Portfolio of Arijit Samal - Data Scientist, AI Engineer, and ML Expert. Explore my journey, projects, and expertise in machine learning, deep learning, and artificial intelligence.",
+  keywords: [
+    "Arijit Samal",
+    "Data Scientist",
+    "AI Engineer",
+    "Machine Learning",
+    "Deep Learning",
+    "Portfolio",
+    "BDMA",
+    "Erasmus Mundus",
+  ],
   authors: [{ name: "Arijit Samal" }],
   creator: "Arijit Samal",
+  icons: { icon: "/images/favicon.png" },
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "https://arijit-samal.vercel.app",
     siteName: "Arijit Samal Portfolio",
     title: "Arijit Samal | Data Scientist & AI Engineer",
-    description: "Explore the portfolio of Arijit Samal, featuring cutting-edge projects in AI, ML, and data science.",
+    description:
+      "Explore the portfolio of Arijit Samal, featuring cutting-edge projects in AI, ML, and data science.",
     images: [
       {
         url: "/images/new_1.jpeg",
@@ -49,7 +76,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Arijit Samal | Data Scientist & AI Engineer",
-    description: "Explore the portfolio of Arijit Samal, featuring cutting-edge projects in AI, ML, and data science.",
+    description:
+      "Explore the portfolio of Arijit Samal, featuring cutting-edge projects in AI, ML, and data science.",
     images: ["/images/new_1.jpeg"],
   },
   robots: {
@@ -68,23 +96,41 @@ export const metadata: Metadata = {
   },
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('theme');
+    var sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var mode = saved === 'light' || saved === 'dark' ? saved : (sysDark ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+    document.documentElement.style.colorScheme = mode;
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${instrumentSerif.variable} ${instrumentSans.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <link rel="icon" href="/images/favicon.png" />
-        <meta name="theme-color" content="#3b82f6" />
-        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${inter.variable} ${spaceGrotesk.variable} ${firaCode.variable} antialiased`} suppressHydrationWarning>
+      <body className="antialiased" suppressHydrationWarning>
         <ThemeProvider>
+          <a href="#main-content" className="skip-link">
+            Skip to content
+          </a>
           <div className="relative flex min-h-screen flex-col">
             <Navbar />
-            <main className="flex-1">
+            <main id="main-content" className="flex-1">
               {children}
             </main>
             <Footer />

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 
 type Theme = "light" | "dark";
 
@@ -29,30 +30,35 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    // Only run on client side
     const savedTheme = localStorage.getItem("theme") as Theme | null;
-    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const initialTheme = savedTheme || systemTheme;
-    
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+    const initialTheme =
+      savedTheme === "light" || savedTheme === "dark" ? savedTheme : systemTheme;
+
     setTheme(initialTheme);
     setIsLoaded(true);
-    
-    // Apply theme to document
+
     document.documentElement.classList.toggle("dark", initialTheme === "dark");
+    document.documentElement.style.colorScheme = initialTheme;
   }, []);
 
   const toggleTheme = () => {
     if (!isLoaded) return;
-    
-    const newTheme = theme === "light" ? "dark" : "light";
+
+    const newTheme: Theme = theme === "light" ? "dark" : "light";
     setTheme(newTheme);
     localStorage.setItem("theme", newTheme);
     document.documentElement.classList.toggle("dark", newTheme === "dark");
+    document.documentElement.style.colorScheme = newTheme;
   };
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, isLoaded }}>
-      {children}
+      <LazyMotion features={domAnimation}>
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      </LazyMotion>
     </ThemeContext.Provider>
   );
-} 
+}

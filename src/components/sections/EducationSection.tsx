@@ -1,10 +1,5 @@
-"use client";
-
-import { motion } from "framer-motion";
 import Image from "next/image";
-import { GraduationCap, MapPin, Calendar } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import SectionHeader from "@/components/ui/SectionHeader";
 
 const educationData = [
   {
@@ -36,7 +31,6 @@ const educationData = [
         logo: "/logos/cs_logo.png",
       },
     ],
-
   },
   {
     id: "iiser",
@@ -50,160 +44,102 @@ const educationData = [
       "Minor in Data Science and Engineering (DSE)",
       "G.P.A.: 9.57 / 10.00",
     ],
-
   },
 ];
 
 export default function EducationSection() {
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        delayChildren: 0.2,
-        staggerChildren: 0.3,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { x: -50, opacity: 0 },
-    visible: { x: 0, opacity: 1 },
-  };
-
   return (
-    <section id="education" className="py-16 sm:py-20 lg:py-32">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <motion.div
-          className="text-center mb-10 sm:mb-12 lg:mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-        >
-          <h2 className="heading-lg text-foreground mb-3 sm:mb-4">Education</h2>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-2xl mx-auto">
-            Academic journey across Europe and India in Data Science and Engineering
-          </p>
-        </motion.div>
+    <section id="education" aria-labelledby="education-title" className="section bg-card">
+      <div className="wrap">
+        <SectionHeader
+          id="education-title"
+          title="Education"
+          lede="Academic journey across Europe and India in Data Science and Engineering"
+        />
 
-        <motion.div
-          className="space-y-8 sm:space-y-10 lg:space-y-12"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          {educationData.map((education, index) => (
-            <motion.div
+        <div className="divide-y divide-border border-b border-border">
+          {educationData.map((education) => (
+            <article
               key={education.id}
-              variants={itemVariants}
-              transition={{ duration: 0.6, delay: index * 0.2 }}
+              className="grid gap-10 py-12 first:pt-0 lg:grid-cols-12 lg:gap-12 lg:py-16"
             >
-              <Card className="overflow-hidden border-border/50 hover:border-primary/20 transition-all duration-300 hover:shadow-xl">
-                <CardContent className="p-4 sm:p-6 lg:p-8">
-                  <div className="flex flex-col gap-5 sm:gap-6 lg:gap-8">
-                    {/* Header Section */}
-                    <div className="flex items-start gap-3 sm:gap-4 lg:gap-6">
-                      <div className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 flex-shrink-0 rounded-xl overflow-hidden bg-white dark:bg-white shadow-lg border border-border/20">
+              {/* Degree */}
+              <div className="lg:col-span-4">
+                <div className="logo-plate h-[72px] w-[72px]">
+                  <Image
+                    src={education.logo}
+                    alt={`${education.title} logo`}
+                    fill
+                    sizes="72px"
+                    className="object-contain p-2"
+                  />
+                </div>
+                <p className="label mt-6">{education.type}</p>
+                <h3 className="display-sm mt-2 text-foreground">{education.title}</h3>
+                <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-muted-foreground">
+                  <span className="figure">{education.period}</span>
+                  {education.location && <span>{education.location}</span>}
+                </p>
+              </div>
+
+              {/* Route of semesters */}
+              {education.semesters && (
+                <ol className="relative grid gap-10 pl-8 md:grid-cols-3 md:gap-8 md:pl-0 md:pt-10 lg:col-span-8">
+                  {/* the route: vertical on phones, horizontal from md; drawn by scroll */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-2 left-[7px] top-2 w-px bg-foreground/20 md:hidden"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="reveal-rule absolute left-0 right-0 top-[7px] hidden h-px bg-foreground/25 md:block"
+                  />
+                  {education.semesters.map((semester) => (
+                    <li key={semester.semester} className="relative">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-8 top-1 h-[15px] w-[15px] rounded-full border border-foreground/40 bg-card md:-top-10 md:left-0"
+                      >
+                        <span className="absolute inset-[4px] rounded-full bg-primary" />
+                      </span>
+                      <p className="label figure">{semester.semester}</p>
+                      <div className="logo-plate mt-4 h-14 w-14">
                         <Image
-                          src={education.logo}
-                          alt={`${education.title} logo`}
+                          src={semester.logo}
+                          alt={`${semester.university} logo`}
                           fill
-                          className="object-contain p-2 sm:p-2.5"
+                          sizes="56px"
+                          className="object-contain p-1.5"
                         />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <Badge variant="secondary" className="mb-2 text-xs sm:text-sm bg-primary/10 text-primary border-primary/20">
-                          <GraduationCap className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1" />
-                          {education.type}
-                        </Badge>
-                        <h3 className="text-base sm:text-lg lg:text-xl font-bold text-foreground leading-tight mb-2 sm:mb-3">
-                          {education.title}
-                        </h3>
-                        <div className="flex flex-wrap gap-2 sm:gap-3 text-xs sm:text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-                            <span className="font-medium">{education.period}</span>
-                          </div>
-                          {education.location && (
-                            <div className="flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-                              <span className="font-medium">{education.location}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                      <h4 className="title-sm mt-4 text-foreground">{semester.university}</h4>
+                      <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">
+                        {semester.location}
+                      </p>
+                      <p className="mt-3 text-[0.9375rem] font-medium text-foreground">
+                        {semester.degree}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
 
-                    {/* Content Section */}
-                    <div className="space-y-4 sm:space-y-5 lg:space-y-6">
-                      {/* Semesters for BDMA */}
-                      {education.semesters && (
-                        <div className="grid gap-3 sm:gap-4">
-                          {education.semesters.map((semester, semIndex) => (
-                            <motion.div
-                              key={semester.semester}
-                              className="flex items-start gap-3 sm:gap-4 lg:gap-5 p-3 sm:p-4 lg:p-5 bg-secondary/30 rounded-xl border border-border hover:border-primary/30 transition-all duration-300 hover:bg-secondary/50"
-                              initial={{ opacity: 0, y: 20 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.1 * semIndex }}
-                              viewport={{ once: true }}
-                            >
-                              <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 flex-shrink-0 rounded-lg overflow-hidden bg-white dark:bg-white shadow-md border border-border/20">
-                                <Image
-                                  src={semester.logo}
-                                  alt={`${semester.university} logo`}
-                                  fill
-                                  className={`object-contain ${semester.logo.includes('cs_logo') ? 'p-0 scale-110' : 'p-2 sm:p-2.5'}`}
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <Badge variant="outline" className="mb-1.5 sm:mb-2 text-xs bg-primary/5 text-primary border-primary/20">
-                                  {semester.semester}
-                                </Badge>
-                                <h4 className="text-foreground font-semibold text-sm sm:text-base lg:text-lg mb-1 sm:mb-1.5 leading-tight">
-                                  {semester.university}
-                                </h4>
-                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm text-muted-foreground">
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary" />
-                                    <span>{semester.location}</span>
-                                  </div>
-                                  <span className="text-primary font-medium">{semester.degree}</span>
-                                </div>
-                              </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Achievements for IISER */}
-                      {education.achievements && (
-                        <div className="space-y-2 sm:space-y-2.5 lg:space-y-3">
-                          {education.achievements.map((achievement, achIndex) => (
-                            <motion.div
-                              key={achievement}
-                              className="flex items-start gap-2 sm:gap-3"
-                              initial={{ opacity: 0, x: -20 }}
-                              whileInView={{ opacity: 1, x: 0 }}
-                              transition={{ delay: 0.1 * achIndex }}
-                              viewport={{ once: true }}
-                            >
-                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-primary flex-shrink-0 mt-1.5 sm:mt-2" />
-                              <span className="text-muted-foreground leading-relaxed text-sm sm:text-base">{achievement}</span>
-                            </motion.div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+              {/* Achievements */}
+              {education.achievements && (
+                <ul className="divide-y divide-border border-y border-border lg:col-span-8 lg:self-end">
+                  {education.achievements.map((achievement) => (
+                    <li
+                      key={achievement}
+                      className="figure py-4 text-[1.0625rem] text-foreground/85 lg:text-[1.125rem]"
+                    >
+                      {achievement}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

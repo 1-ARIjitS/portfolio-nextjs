@@ -1,0 +1,261 @@
+---
+title: "Building RAG Applications with LangChain: A Practical Guide"
+description: "A step-by-step tutorial on building Retrieval-Augmented Generation (RAG) applications using LangChain. Learn how to combine LLMs with your own data for accurate, grounded responses."
+date: "2026-01-28"
+tags: ["AI", "LLM", "RAG", "Tutorial", "LangChain"]
+category: "Tutorial"
+published: true
+featured: false
+---
+
+## What is RAG?
+
+Retrieval-Augmented Generation (RAG) is a technique that enhances LLM responses by providing relevant context from external knowledge sources. Instead of relying solely on the model's training data (which can be outdated or incomplete), RAG retrieves relevant documents and injects them into the prompt.
+
+The basic RAG pipeline looks like this:
+
+1. **Ingest**: Load and chunk your documents
+2. **Embed**: Convert chunks into vector embeddings
+3. **Store**: Save embeddings in a vector database
+4. **Retrieve**: Find relevant chunks for a given query
+5. **Generate**: Pass retrieved context + query to an LLM
+
+<Callout type="info">
+RAG is particularly useful when you need the LLM to answer questions about proprietary data, recent events, or domain-specific knowledge that wasn't part of the model's training set.
+</Callout>
+
+## Prerequisites
+
+Before we start, make sure you have:
+
+- Python 3.10+
+- An OpenAI API key (or any LLM provider)
+- Basic familiarity with Python and LLMs
+
+Install the required packages:
+
+```bash
+pip install langchain langchain-openai langchain-community chromadb tiktoken
+```
+
+## Step 1: Document Loading
+
+LangChain provides dozens of document loaders. Let's start with loading PDF files:
+
+```python
+from langchain_community.document_loaders import PyPDFLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+# Load a PDF document
+loader = PyPDFLoader("research_paper.pdf")
+documents = loader.load()
+
+print(f"Loaded {len(documents)} pages")
+```
+
+For multiple documents of different types, you can combine loaders:
+
+```python
+from langchain_community.document_loaders import (
+    PyPDFLoader,
+    TextLoader,
+    CSVLoader,
+)
+
+loaders = [
+    PyPDFLoader("paper.pdf"),
+    TextLoader("notes.txt"),
+    CSVLoader("data.csv"),
+]
+
+all_documents = []
+for loader in loaders:
+    all_documents.extend(loader.load())
+```
+
+## Step 2: Text Splitting
+
+Raw documents are usually too long to fit in an LLM's context window and too broad for meaningful retrieval. We need to split them into smaller, semantically coherent chunks:
+
+```python
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=200,
+    length_function=len,
+    separators=["\n\n", "\n", ". ", " ", ""],
+)
+
+chunks = text_splitter.split_documents(all_documents)
+print(f"Split into {len(chunks)} chunks")
+```
+
+<Callout type="tip">
+Chunk size is a critical parameter. Too small and you lose context; too large and retrieval becomes imprecise. A good starting point is 500-1000 characters with 100-200 character overlap. Experiment based on your data.
+</Callout>
+
+## Step 3: Creating Embeddings and Vector Store
+
+Now we convert our text chunks into numerical vectors and store them for efficient similarity search:
+
+```python
+from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+
+# Initialize embeddings model
+embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+# Create vector store
+vectorstore = Chroma.from_documents(
+    documents=chunks,
+    embedding=embeddings,
+    persist_directory="./chroma_db",  # Persist to disk
+)
+
+print(f"Stored {len(chunks)} vectors in ChromaDB")
+```
+
+## Step 4: Building the Retriever
+
+The retriever is responsible for finding the most relevant chunks given a user query:
+
+```python
+# Basic similarity search retriever
+retriever = vectorstore.as_retriever(
+    search_type="similarity",
+    search_kwargs={"k": 5},  # Return top 5 matches
+)
+
+# Test it
+relevant_docs = retriever.invoke("What is the main finding?")
+for doc in relevant_docs:
+    print(doc.page_content[:200])
+    print("---")
+```
+
+For better results, you can use a more sophisticated retriever:
+
+```python
+# MMR retriever (balances relevance and diversity)
+retriever = vectorstore.as_retriever(
+    search_type="mmr",
+    search_kwargs={
+        "k": 5,
+        "fetch_k": 20,  # Fetch 20, then select 5 diverse ones
+    },
+)
+```
+
+## Step 5: Building the RAG Chain
+
+Now we put it all together with LangChain's chain API:
+
+```python
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
+
+# Initialize the LLM
+llm = ChatOpenAI(model="gpt-4o", temperature=0)
+
+# Create the prompt template
+prompt = ChatPromptTemplate.from_template("""
+Answer the question based on the following context.
+If you cannot find the answer in the context, say so honestly.
+
+Context:
+{context}
+
+Question: {question}
+
+Answer:
+""")
+
+# Helper to format retrieved documents
+def format_docs(docs):
+    return "\n\n".join(doc.page_content for doc in docs)
+
+# Build the RAG chain
+rag_chain = (
+    {
+        "context": retriever | format_docs,
+        "question": RunnablePassthrough(),
+    }
+    | prompt
+    | llm
+    | StrOutputParser()
+)
+
+# Ask a question
+response = rag_chain.invoke("What methodology did the study use?")
+print(response)
+```
+
+<Callout type="warning">
+Always include instructions in your prompt telling the LLM to acknowledge when it cannot find the answer in the provided context. This helps prevent hallucinations -- one of the main benefits of RAG over vanilla LLM usage.
+</Callout>
+
+## Step 6: Adding Conversation Memory
+
+For a chat-like experience, add conversation history:
+
+```python
+from langchain_core.prompts import MessagesPlaceholder
+from langchain_community.chat_message_histories import ChatMessageHistory
+from langchain_core.runnables.history import RunnableWithMessageHistory
+
+prompt_with_history = ChatPromptTemplate.from_messages([
+    ("system", "Answer based on the context. Context: {context}"),
+    MessagesPlaceholder(variable_name="chat_history"),
+    ("human", "{question}"),
+])
+
+store = {}
+
+def get_session_history(session_id: str):
+    if session_id not in store:
+        store[session_id] = ChatMessageHistory()
+    return store[session_id]
+
+rag_with_history = RunnableWithMessageHistory(
+    rag_chain,
+    get_session_history,
+    input_messages_key="question",
+    history_messages_key="chat_history",
+)
+```
+
+## Common Pitfalls and Best Practices
+
+Here are lessons I've learned from building RAG systems in production:
+
+| Pitfall | Solution |
+|---|---|
+| Poor chunking | Use semantic chunking or experiment with sizes |
+| Missing metadata | Attach source, page number, date to chunks |
+| No evaluation | Use RAGAS or custom metrics to evaluate quality |
+| Context window overflow | Limit retrieved chunks or use map-reduce |
+| Stale data | Implement incremental indexing pipeline |
+
+### Key Takeaways
+
+1. **Start simple**: Get a basic RAG pipeline working before adding complexity
+2. **Evaluate early**: Set up evaluation metrics from the start
+3. **Chunk wisely**: Your chunking strategy has the biggest impact on retrieval quality
+4. **Iterate on prompts**: The system prompt is your most powerful tuning lever
+5. **Consider hybrid search**: Combine semantic search with keyword search (BM25) for better results
+
+## What's Next?
+
+This tutorial covers the fundamentals, but production RAG systems often need:
+
+- **Re-ranking** -- Use a cross-encoder to re-rank retrieved documents
+- **Query transformation** -- Rephrase or decompose complex queries
+- **Agentic RAG** -- Let the LLM decide when and how to retrieve
+- **Multi-modal RAG** -- Handle images, tables, and structured data
+
+I'll cover these advanced topics in future posts. The RAG ecosystem is evolving rapidly, and staying current with best practices is essential for building reliable AI applications.
+
+---
+
+*Building a RAG application and running into issues? Feel free to reach out -- I'm always happy to help debug retrieval pipelines!*

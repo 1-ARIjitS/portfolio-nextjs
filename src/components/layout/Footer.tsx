@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Github, Linkedin, Mail, Award, GraduationCap } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Award, Github, GraduationCap, Linkedin, Mail, MapPin, Phone } from "lucide-react";
 
 const navigation = [
   { name: "Home", href: "#home" },
@@ -37,121 +37,120 @@ const socialLinks = [
   },
   {
     name: "Email",
-    href: "mailto:arijit.samal@student-cs.fr",
+    href: "mailto:arijit.samal@revolut.com",
     icon: Mail,
   },
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHomePage = pathname === "/";
+
   const scrollToSection = (href: string) => {
-    const element = document.getElementById(href.slice(1));
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
+    if (isHomePage) {
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" });
+      return;
     }
+    router.push(`/${href}`);
   };
 
   return (
-    <footer className="bg-secondary/50 border-t border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-          {/* Logo and Description */}
-          <div className="space-y-3 sm:space-y-4">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              viewport={{ once: true }}
-            >
-              <h3 className="text-xl sm:text-2xl font-bold font-heading">
-                ARIJIT<span className="text-primary">.</span>
-              </h3>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-                Building the future with AI, Data Science, and Machine Learning.
-                Passionate about creating innovative solutions that make a difference.
-              </p>
-            </motion.div>
+    <footer className="overflow-clip border-t border-border bg-background">
+      <div className="wrap pt-16 lg:pt-20">
+        <div className="grid gap-12 md:grid-cols-12">
+          {/* Description */}
+          <div className="md:col-span-5">
+            <h3 className="sr-only">ARIJIT.</h3>
+            <p className="max-w-sm text-[1.0625rem] leading-[1.7] text-foreground/75">
+              Building the future with AI, Data Science, and Machine Learning. Passionate about
+              creating innovative solutions that make a difference.
+            </p>
           </div>
 
-          {/* Navigation Links */}
-          <div className="space-y-3 sm:space-y-4">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              viewport={{ once: true }}
-            >
-              <h4 className="text-base sm:text-lg font-semibold text-foreground mb-3 sm:mb-4">Navigation</h4>
-              <ul className="space-y-1.5 sm:space-y-2">
-                {navigation.map((item) => (
-                  <li key={item.name}>
-                    <Link
-                      href={item.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        scrollToSection(item.href);
-                      }}
-                      className="text-muted-foreground hover:text-primary transition-colors duration-200 text-sm sm:text-base"
-                    >
-                      {item.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
+          {/* Navigation */}
+          <div className="md:col-span-3">
+            <h4 className="label">Navigation</h4>
+            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-1">
+              {navigation.map((item) => (
+                <li key={item.name}>
+                  <Link
+                    href={isHomePage ? item.href : `/${item.href}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToSection(item.href);
+                    }}
+                    className="link-draw inline-block py-1 text-[0.9375rem] text-foreground/80 hover:text-foreground"
+                  >
+                    {item.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Social Links */}
-          <div className="space-y-3 sm:space-y-4">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              viewport={{ once: true }}
-            >
-              <h4 className="text-base sm:text-lg font-semibold text-foreground mb-3 sm:mb-4">Connect</h4>
-              <div className="flex space-x-3 sm:space-x-4">
-                {socialLinks.map((social) => {
-                  const Icon = social.icon;
-                  return (
-                    <motion.a
-                      key={social.name}
+          {/* Connect */}
+          <div className="md:col-span-4">
+            <h4 className="label">Connect</h4>
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Profiles">
+              {socialLinks.map((social) => {
+                const Icon = social.icon;
+                const external = social.href.startsWith("http");
+                return (
+                  <li key={social.name}>
+                    <a
                       href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 sm:p-3 bg-background hover:bg-primary text-muted-foreground hover:text-primary-foreground rounded-lg transition-all duration-200 hover:scale-110"
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noopener noreferrer" : undefined}
+                      className="btn-icon"
+                      aria-label={social.name}
+                      title={social.name}
                     >
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      <span className="sr-only">{social.name}</span>
-                    </motion.a>
-                  );
-                })}
-              </div>
-              
-              {/* Contact Info */}
-              <div className="mt-4 sm:mt-6 space-y-1 sm:space-y-2 text-xs sm:text-sm text-muted-foreground">
-                <p>📧 arijit.samal@student-cs.fr</p>
-                <p>📱 +33 0755028593</p>
-                <p>📍 Paris, Ile de France, France</p>
-              </div>
-            </motion.div>
+                      <Icon strokeWidth={1.6} aria-hidden="true" />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-6 space-y-2.5 text-[0.9375rem] text-foreground/80">
+              <a
+                href="mailto:arijit.samal@revolut.com"
+                className="flex items-center gap-2.5 hover:text-foreground"
+              >
+                <Mail className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+                <span className="link-draw">arijit.samal@revolut.com</span>
+              </a>
+              <a
+                href="tel:+971505573150"
+                className="flex items-center gap-2.5 hover:text-foreground"
+              >
+                <Phone className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+                <span className="link-draw figure">+971 50 557 3150</span>
+              </a>
+              <p className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+                <span>Dubai, UAE</span>
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          viewport={{ once: true }}
-          className="border-t border-border mt-6 sm:mt-8 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-center"
+        {/* Masthead */}
+        <p
+          aria-hidden="true"
+          className="reveal mt-16 select-none whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(4.5rem,21vw,17.5rem)] leading-[0.8] tracking-[-0.045em] text-foreground lg:mt-20"
         >
-          <p className="text-muted-foreground text-xs sm:text-sm">
-            © {new Date().getFullYear()} Arijit Samal. All rights reserved.
-          </p>
-        </motion.div>
+          ARIJIT<span className="text-primary">.</span>
+        </p>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-border py-6 text-sm text-muted-foreground sm:flex-row sm:items-center">
+          <p className="figure">© {new Date().getFullYear()} Arijit Samal. All rights reserved.</p>
+          <Link href="/blog" className="link-draw hover:text-foreground">
+            Blogs
+          </Link>
+        </div>
       </div>
     </footer>
   );
-} 
+}

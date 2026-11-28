@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sun, Moon, Download } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, m } from "framer-motion";
+import { Download, Menu, Moon, PenLine, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/ThemeProvider";
-import { Button } from "@/components/ui/button";
+import { EASE_OUT } from "@/lib/motion";
 
 const navigation = [
   { name: "Home", href: "#home" },
@@ -23,293 +24,278 @@ export default function Navbar() {
   const [activeSection, setActiveSection] = useState("home");
   const [isScrolled, setIsScrolled] = useState(false);
   const { theme, toggleTheme, isLoaded } = useTheme();
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHomePage = pathname === "/";
+  const isBlogPage = pathname.startsWith("/blog");
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
+    router.prefetch("/blog");
+  }, [router]);
 
-    const handleSectionChange = () => {
-      const sections = navigation.map(nav => nav.href.slice(1));
-      const scrollY = window.scrollY;
-
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const { offsetTop, offsetHeight } = element;
-          if (scrollY >= offsetTop - 100 && scrollY < offsetTop + offsetHeight - 100) {
-            setActiveSection(section);
-            break;
-          }
-        }
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    window.addEventListener("scroll", handleSectionChange);
-    
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("scroll", handleSectionChange);
-    };
+  /* Solid bar once the page moves */
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close mobile menu on escape key and prevent body scroll when open
+  /* Current section: one observer, a band across the middle of the viewport */
+  useEffect(() => {
+    if (!isHomePage) return;
+    const sections = navigation
+      .map((nav) => document.getElementById(nav.href.slice(1)))
+      .filter((el): el is HTMLElement => el !== null);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
+    );
+    sections.forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, [isHomePage]);
+
   useEffect(() => {
     if (!isOpen) {
       document.body.style.overflow = "";
       return;
     }
-
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsOpen(false);
     };
-
     document.addEventListener("keydown", handleEscape);
     document.body.style.overflow = "hidden";
-
     return () => {
       document.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = "";
     };
   }, [isOpen]);
 
-  const scrollToSection = (href: string) => {
-    const element = document.getElementById(href.slice(1));
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+  const navigateToSection = (href: string) => {
     setIsOpen(false);
+    if (isHomePage) {
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    router.push(`/${href}`);
   };
 
-  const handleDownloadCV = () => {
-    const link = document.createElement("a");
-    link.href = "/resume/ARIJIT_RESUME.pdf";
-    link.download = "Arijit_Samal_Resume.pdf";
-    link.click();
-  };
+  const isActive = (href: string) => isHomePage && activeSection === href.slice(1);
+
+  const themeLabel = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+
+  const themeIcon = !isLoaded ? (
+    <span className="h-4 w-4" />
+  ) : theme === "light" ? (
+    <Moon className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" />
+  ) : (
+    <Sun className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden="true" />
+  );
 
   return (
     <>
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
+      <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-          isScrolled
-            ? "bg-background/95 backdrop-blur-lg border-b border-border/50 shadow-lg"
-            : "bg-transparent"
+          "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-200 ease-crisp",
+          isScrolled || !isHomePage || isOpen
+            ? "border-b border-border bg-background/95"
+            : "border-b border-transparent bg-transparent"
         )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20">
-            {/* Logo */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="flex-shrink-0"
-            >
-              <Link
-                href="#home"
-                onClick={(e) => {
+        <nav aria-label="Primary" className="wrap">
+          <div className="flex h-16 items-center justify-between gap-6">
+            {/* Wordmark */}
+            <Link
+              href={isHomePage ? "#home" : "/"}
+              onClick={(e) => {
+                if (isHomePage) {
                   e.preventDefault();
-                  scrollToSection("#home");
-                }}
-                className="text-xl sm:text-2xl font-bold font-heading text-foreground hover:text-primary transition-colors"
-              >
-                ARIJIT<span className="text-primary">.</span>
-              </Link>
-            </motion.div>
+                  navigateToSection("#home");
+                }
+              }}
+              className="whitespace-nowrap text-[1.125rem] font-semibold tracking-[-0.01em] text-foreground"
+            >
+              ARIJIT<span className="text-primary">.</span>
+            </Link>
 
-            {/* Desktop Navigation */}
-            <div className="hidden lg:block">
-              <div className="ml-10 flex items-baseline space-x-1 xl:space-x-2">
-                {navigation.map((item, index) => (
-                  <motion.div
-                    key={item.name}
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 + index * 0.05 }}
-                  >
+            {/* Desktop links */}
+            <ul className="hidden items-center gap-0.5 lg:flex">
+              {navigation.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <li key={item.name}>
                     <Link
-                      href={item.href}
+                      href={isHomePage ? item.href : `/${item.href}`}
                       onClick={(e) => {
                         e.preventDefault();
-                        scrollToSection(item.href);
+                        navigateToSection(item.href);
                       }}
+                      aria-current={active ? "location" : undefined}
                       className={cn(
-                        "px-3 py-2 text-sm font-medium transition-all duration-200 hover:text-primary relative rounded-lg",
-                        activeSection === item.href.slice(1)
-                          ? "text-primary"
-                          : "text-muted-foreground hover:text-foreground"
+                        "group relative inline-flex h-10 items-center px-3 text-[0.875rem] transition-colors duration-150",
+                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {item.name}
-                      {activeSection === item.href.slice(1) && (
-                        <motion.div
-                          layoutId="activeSection"
-                          className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full"
-                          initial={false}
-                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                        />
-                      )}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute inset-x-3 bottom-1.5 h-px origin-left transition-transform duration-200 ease-crisp",
+                          active
+                            ? "scale-x-100 bg-primary"
+                            : "scale-x-0 bg-foreground/40 group-hover:scale-x-100"
+                        )}
+                      />
                     </Link>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
 
-            {/* Desktop Actions */}
-            <div className="hidden lg:flex items-center space-x-3">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2 }}
+            {/* Desktop actions */}
+            <div className="hidden items-center gap-2 lg:flex">
+              <Link
+                href="/blog"
+                prefetch
+                aria-current={isBlogPage ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] transition-colors duration-150",
+                  isBlogPage
+                    ? "bg-secondary text-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                )}
               >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={toggleTheme}
-                  disabled={!isLoaded}
-                  className="rounded-xl"
-                >
-                  {!isLoaded ? (
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                  ) : theme === "light" ? (
-                    <Moon className="h-5 w-5" />
-                  ) : (
-                    <Sun className="h-5 w-5" />
-                  )}
-                </Button>
-              </motion.div>
+                <PenLine className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" />
+                Blogs
+              </Link>
 
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.3 }}
-              >
-                <Button
-                  onClick={handleDownloadCV}
-                  className="rounded-xl"
-                >
-                  <Download className="h-4 w-4" />
-                  Download CV
-                </Button>
-              </motion.div>
-            </div>
-
-            {/* Mobile menu button */}
-            <div className="lg:hidden flex items-center space-x-2">
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 onClick={toggleTheme}
                 disabled={!isLoaded}
-                className="rounded-xl h-9 w-9 sm:h-10 sm:w-10"
+                aria-label={themeLabel}
+                title={themeLabel}
+                className="btn-icon h-10 w-10"
               >
-                {!isLoaded ? (
-                  <div className="h-4 w-4 sm:h-5 sm:w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                ) : theme === "light" ? (
-                  <Moon className="h-4 w-4 sm:h-5 sm:w-5" />
-                ) : (
-                  <Sun className="h-4 w-4 sm:h-5 sm:w-5" />
-                )}
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsOpen(!isOpen)}
-                className="rounded-xl h-9 w-9 sm:h-10 sm:w-10"
+                {themeIcon}
+              </button>
+
+              <a
+                href="/resume/ARIJIT_RESUME.pdf"
+                download="Arijit_Samal_Resume.pdf"
+                className="btn-primary h-10 px-4 text-[0.875rem]"
+              >
+                <Download strokeWidth={1.6} aria-hidden="true" />
+                Download CV
+              </a>
+            </div>
+
+            {/* Mobile controls */}
+            <div className="flex items-center gap-2 lg:hidden">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                disabled={!isLoaded}
+                aria-label={themeLabel}
+                className="btn-icon"
+              >
+                {themeIcon}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-expanded={isOpen}
+                aria-controls="mobile-navigation-drawer"
+                aria-label={isOpen ? "Close menu" : "Open menu"}
+                className="btn-icon text-foreground"
               >
                 {isOpen ? (
-                  <X className="h-5 w-5 sm:h-6 sm:w-6" />
+                  <X className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
                 ) : (
-                  <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
+                  <Menu className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
                 )}
-              </Button>
+              </button>
             </div>
           </div>
-        </div>
-      </motion.nav>
+        </nav>
+      </header>
 
-      {/* Mobile Navigation Overlay */}
+      {/* Mobile menu: full screen, large serif links */}
       <AnimatePresence>
         {isOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm lg:hidden"
-              onClick={() => setIsOpen(false)}
-            />
-
-            {/* Menu Panel */}
-            <motion.div
-              initial={{ opacity: 0, x: "100%" }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs sm:max-w-sm bg-background border-l border-border shadow-2xl lg:hidden"
-            >
-              {/* Close button */}
-              <div className="flex items-center justify-between p-4 border-b border-border">
-                <span className="text-lg font-semibold font-heading">Menu</span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsOpen(false)}
-                  className="rounded-xl"
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-
-              {/* Navigation Links */}
-              <div className="px-4 py-4 space-y-1">
-                {navigation.map((item, index) => (
-                  <motion.div
+          <m.div
+            id="mobile-navigation-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
+            className="fixed inset-0 z-40 flex flex-col bg-background pt-16 lg:hidden"
+          >
+            <ul className="wrap flex-1 overflow-y-auto py-6">
+              {navigation.map((item, i) => {
+                const active = isActive(item.href);
+                return (
+                  <m.li
                     key={item.name}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.04 + i * 0.035 }}
+                    className="border-b border-border"
                   >
                     <Link
-                      href={item.href}
+                      href={isHomePage ? item.href : `/${item.href}`}
                       onClick={(e) => {
                         e.preventDefault();
-                        scrollToSection(item.href);
+                        navigateToSection(item.href);
                       }}
+                      aria-current={active ? "location" : undefined}
                       className={cn(
-                        "block px-4 py-3 text-base font-medium rounded-xl transition-colors",
-                        activeSection === item.href.slice(1)
-                          ? "bg-primary text-primary-foreground"
-                          : "text-foreground hover:bg-secondary"
+                        "flex min-h-[60px] items-center justify-between font-[family-name:var(--font-display)] text-[1.875rem] leading-none",
+                        active ? "text-foreground" : "text-foreground/70"
                       )}
                     >
                       {item.name}
+                      {active && <span className="h-px w-8 bg-primary" aria-hidden="true" />}
                     </Link>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Download CV Button */}
-              <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border bg-background safe-bottom">
-                <Button
-                  onClick={handleDownloadCV}
-                  className="w-full rounded-xl h-12"
-                  size="lg"
+                  </m.li>
+                );
+              })}
+              <m.li
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.04 + navigation.length * 0.035 }}
+              >
+                <Link
+                  href="/blog"
+                  prefetch
+                  onClick={() => setIsOpen(false)}
+                  className="flex min-h-[60px] items-center gap-3 font-[family-name:var(--font-display)] text-[1.875rem] leading-none text-foreground/70"
                 >
-                  <Download className="h-5 w-5" />
-                  Download CV
-                </Button>
-              </div>
-            </motion.div>
-          </>
+                  <PenLine className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
+                  Blogs
+                </Link>
+              </m.li>
+            </ul>
+
+            <div className="wrap safe-bottom border-t border-border py-4">
+              <a
+                href="/resume/ARIJIT_RESUME.pdf"
+                download="Arijit_Samal_Resume.pdf"
+                onClick={() => setIsOpen(false)}
+                className="btn-primary w-full"
+              >
+                <Download strokeWidth={1.6} aria-hidden="true" />
+                Download CV
+              </a>
+            </div>
+          </m.div>
         )}
       </AnimatePresence>
     </>

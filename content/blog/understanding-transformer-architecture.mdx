@@ -1,0 +1,523 @@
+---
+title: "Understanding the Transformer Architecture: From Math to Code"
+description: "A comprehensive deep dive into the Transformer architecture with full mathematical derivations, intuitive explanations, and PyTorch implementations. Covering self-attention, multi-head attention, positional encodings, and the complete encoder-decoder framework."
+date: "2026-01-15"
+tags: ["AI", "Deep Learning", "NLP", "Transformers", "Mathematics"]
+category: "Technical"
+published: true
+featured: false
+---
+
+## Introduction
+
+The Transformer architecture, introduced in the landmark paper *"Attention Is All You Need"* by Vaswani et al. (2017), fundamentally changed how we approach sequence modeling tasks. Before Transformers, recurrent neural networks (RNNs) and their variants (LSTMs, GRUs) dominated the NLP landscape. The Transformer replaced recurrence entirely with **self-attention mechanisms**, enabling massive parallelization and capturing long-range dependencies far more effectively.
+
+In this post, we'll go through the complete mathematical formulation of the Transformer, build intuition for each component, and implement key pieces in PyTorch. By the end, you'll have a thorough understanding of every building block.
+
+<Callout type="info">
+This post assumes familiarity with basic deep learning concepts like neural networks, gradient descent, embedding layers, and linear algebra. If you're new to deep learning, I recommend starting with a foundational course first.
+</Callout>
+
+## The Problem with Recurrence
+
+RNNs process tokens sequentially — each time step depends on the previous hidden state. Given a sequence of tokens $(x_1, x_2, \ldots, x_n)$, an RNN computes:
+
+$$
+h_t = f(W_h h_{t-1} + W_x x_t + b)
+$$
+
+This creates two major issues:
+
+- **Sequential bottleneck**: You cannot parallelize computation across time steps during training, making it slow for long sequences. The time complexity is $O(n)$ sequential steps.
+- **Vanishing gradients**: Information from early tokens gets diluted as the sequence grows. The gradient signal must backpropagate through $n$ multiplicative steps, and despite LSTM/GRU gating mechanisms, long-range dependencies remain difficult to capture.
+
+The Transformer solves both problems by processing all tokens **in parallel** through self-attention, with $O(1)$ sequential operations (though $O(n^2)$ total computation).
+
+## Embeddings and Input Representation
+
+Before diving into attention, let's understand how inputs enter the Transformer. Given a vocabulary of size $|V|$, each token $x_i$ is mapped to a dense vector:
+
+$$
+\mathbf{e}_i = \text{Embed}(x_i) \in \mathbb{R}^{d_{\text{model}}}
+$$
+
+where $d_{\text{model}}$ is the model dimension (512 in the original paper). The embedding matrix $W_E \in \mathbb{R}^{|V| \times d_{\text{model}}}$ is learned during training. The authors scale embeddings by $\sqrt{d_{\text{model}}}$:
+
+$$
+\mathbf{e}_i = W_E[x_i] \cdot \sqrt{d_{\text{model}}}
+$$
+
+This scaling ensures the embedding magnitudes are in a similar range to the positional encodings (discussed later).
+
+## Self-Attention: The Core Mechanism
+
+Self-attention allows each token in a sequence to "attend" to every other token, computing a weighted sum of their representations. The mechanism uses three learned linear projections from the input:
+
+- **Query ($Q$)**: What this token is looking for
+- **Key ($K$)**: What this token offers as searchable content
+- **Value ($V$)**: The actual information to aggregate
+
+Given an input matrix $X \in \mathbb{R}^{n \times d_{\text{model}}}$ where $n$ is the sequence length, we compute:
+
+$$
+Q = XW^Q, \quad K = XW^K, \quad V = XW^V
+$$
+
+where $W^Q, W^K \in \mathbb{R}^{d_{\text{model}} \times d_k}$ and $W^V \in \mathbb{R}^{d_{\text{model}} \times d_v}$ are learnable parameter matrices.
+
+### Scaled Dot-Product Attention
+
+The attention function computes a weighted sum of values, where the weight assigned to each value is determined by the compatibility of the query with the corresponding key:
+
+$$
+\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V
+$$
+
+Let's break this down step by step:
+
+**Step 1 — Compute similarity scores:**
+
+$$
+S = QK^\top \in \mathbb{R}^{n \times n}
+$$
+
+Each entry $S_{ij}$ is the dot product between query $i$ and key $j$, measuring how much token $i$ should attend to token $j$.
+
+**Step 2 — Scale by $\sqrt{d_k}$:**
+
+$$
+S_{\text{scaled}} = \frac{S}{\sqrt{d_k}}
+$$
+
+<Callout type="tip">
+Why do we scale? For large $d_k$, the dot products grow in magnitude. If $q$ and $k$ are independent random vectors with zero mean and unit variance, their dot product has mean 0 and variance $d_k$. Large magnitudes push the softmax into regions of extremely small gradients (saturation), making training unstable. Dividing by $\sqrt{d_k}$ normalizes the variance back to 1.
+</Callout>
+
+**Step 3 — Apply softmax to get attention weights:**
+
+$$
+A = \text{softmax}(S_{\text{scaled}}) \in \mathbb{R}^{n \times n}
+$$
+
+where softmax is applied row-wise:
+
+$$
+A_{ij} = \frac{\exp(S_{\text{scaled},ij})}{\sum_{l=1}^{n} \exp(S_{\text{scaled},il})}
+$$
+
+Each row of $A$ sums to 1, forming a probability distribution over which tokens to attend to.
+
+**Step 4 — Compute weighted sum of values:**
+
+$$
+\text{Output} = AV \in \mathbb{R}^{n \times d_v}
+$$
+
+Each output row is a weighted combination of all value vectors, where the weights come from the attention distribution.
+
+### PyTorch Implementation
+
+```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import math
+
+class ScaledDotProductAttention(nn.Module):
+    """Scaled Dot-Product Attention mechanism."""
+
+    def __init__(self, d_k: int, dropout: float = 0.1):
+        super().__init__()
+        self.scale = math.sqrt(d_k)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(
+        self,
+        Q: torch.Tensor,
+        K: torch.Tensor,
+        V: torch.Tensor,
+        mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        # Q, K, V: (batch, heads, seq_len, d_k)
+        scores = torch.matmul(Q, K.transpose(-2, -1)) / self.scale
+
+        if mask is not None:
+            scores = scores.masked_fill(mask == 0, float("-inf"))
+
+        attn_weights = F.softmax(scores, dim=-1)
+        attn_weights = self.dropout(attn_weights)
+
+        output = torch.matmul(attn_weights, V)
+        return output, attn_weights
+```
+
+### Masking in Attention
+
+In the **decoder**, we need to prevent tokens from attending to future positions (to maintain autoregressive generation). This is done with a **causal mask** — an upper-triangular matrix of $-\infty$ values:
+
+$$
+M_{ij} = \begin{cases} 0 & \text{if } i \geq j \\ -\infty & \text{if } i < j \end{cases}
+$$
+
+Applied before softmax:
+
+$$
+\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right) V
+$$
+
+Since $\exp(-\infty) = 0$, masked positions receive zero attention weight.
+
+## Multi-Head Attention
+
+Instead of computing a single attention function with $d_{\text{model}}$-dimensional keys, values, and queries, the Transformer uses **multi-head attention** — running $h$ attention heads in parallel, each with its own learned projections into lower-dimensional subspaces. This allows the model to jointly attend to information from different representation subspaces at different positions.
+
+Formally, for head $i$:
+
+$$
+\text{head}_i = \text{Attention}(XW_i^Q,\; XW_i^K,\; XW_i^V)
+$$
+
+where $W_i^Q, W_i^K \in \mathbb{R}^{d_{\text{model}} \times d_k}$ and $W_i^V \in \mathbb{R}^{d_{\text{model}} \times d_v}$ with $d_k = d_v = d_{\text{model}} / h$.
+
+The heads are concatenated and projected:
+
+$$
+\text{MultiHead}(X) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h) \cdot W^O
+$$
+
+where $W^O \in \mathbb{R}^{hd_v \times d_{\text{model}}}$.
+
+In the original paper: $h = 8$, $d_{\text{model}} = 512$, so $d_k = d_v = 64$.
+
+<Callout type="info">
+Why multiple heads? A single attention head with $d_{\text{model}} = 512$ computes one set of attention weights. With 8 heads of dimension 64, the model can capture 8 different types of relationships simultaneously — syntactic structure, semantic similarity, coreference, positional patterns, etc. — at the same computational cost.
+</Callout>
+
+### PyTorch Implementation
+
+```python
+class MultiHeadAttention(nn.Module):
+    """Multi-Head Attention with efficient batched computation."""
+
+    def __init__(
+        self,
+        d_model: int,
+        num_heads: int,
+        dropout: float = 0.1,
+    ):
+        super().__init__()
+        assert d_model % num_heads == 0, "d_model must be divisible by num_heads"
+
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+
+        # Combined projections for efficiency
+        self.W_q = nn.Linear(d_model, d_model)
+        self.W_k = nn.Linear(d_model, d_model)
+        self.W_v = nn.Linear(d_model, d_model)
+        self.W_o = nn.Linear(d_model, d_model)
+
+        self.attention = ScaledDotProductAttention(self.d_k, dropout)
+
+    def forward(
+        self,
+        query: torch.Tensor,
+        key: torch.Tensor,
+        value: torch.Tensor,
+        mask: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        batch_size = query.size(0)
+
+        # Linear projections: (batch, seq, d_model) -> (batch, seq, d_model)
+        Q = self.W_q(query)
+        K = self.W_k(key)
+        V = self.W_v(value)
+
+        # Reshape to (batch, heads, seq, d_k)
+        Q = Q.view(batch_size, -1, self.num_heads, self.d_k).transpose(1, 2)
+        K = K.view(batch_size, -1, self.num_heads, self.d_k).transpose(1, 2)
+        V = V.view(batch_size, -1, self.num_heads, self.d_k).transpose(1, 2)
+
+        # Apply attention
+        attn_output, _ = self.attention(Q, K, V, mask)
+
+        # Concatenate heads: (batch, heads, seq, d_k) -> (batch, seq, d_model)
+        attn_output = (
+            attn_output.transpose(1, 2)
+            .contiguous()
+            .view(batch_size, -1, self.d_model)
+        )
+
+        return self.W_o(attn_output)
+```
+
+Each head can learn to focus on different aspects: one might attend to syntactic dependencies ("the cat **that** sat on the mat"), another to positional proximity, and another to semantic similarity.
+
+## Position-Wise Feed-Forward Network
+
+After the attention sublayer, each position passes through a fully-connected feed-forward network, applied independently to each position:
+
+$$
+\text{FFN}(x) = \text{ReLU}(xW_1 + b_1)W_2 + b_2
+$$
+
+where $W_1 \in \mathbb{R}^{d_{\text{model}} \times d_{ff}}$, $W_2 \in \mathbb{R}^{d_{ff} \times d_{\text{model}}}$, and typically $d_{ff} = 4 \cdot d_{\text{model}} = 2048$.
+
+This is equivalent to two convolutions with kernel size 1. The intermediate expansion (512 → 2048 → 512) allows the network to learn more complex transformations. Modern variants often use **GELU** instead of ReLU, or the **SwiGLU** activation:
+
+$$
+\text{SwiGLU}(x) = \text{Swish}(xW_1) \odot (xW_3)
+$$
+
+where $\text{Swish}(x) = x \cdot \sigma(x)$ and $\odot$ denotes element-wise multiplication.
+
+```python
+class FeedForward(nn.Module):
+    """Position-wise Feed-Forward Network."""
+
+    def __init__(
+        self,
+        d_model: int,
+        d_ff: int,
+        dropout: float = 0.1,
+    ):
+        super().__init__()
+        self.linear1 = nn.Linear(d_model, d_ff)
+        self.linear2 = nn.Linear(d_ff, d_model)
+        self.dropout = nn.Dropout(dropout)
+        self.activation = nn.GELU()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.linear2(
+            self.dropout(self.activation(self.linear1(x)))
+        )
+```
+
+## Layer Normalization and Residual Connections
+
+Each sublayer (attention, FFN) is wrapped with a **residual connection** and **layer normalization**. The original paper uses "Post-LN":
+
+$$
+\text{output} = \text{LayerNorm}(x + \text{Sublayer}(x))
+$$
+
+However, most modern implementations use **Pre-LN** (normalize first, then apply the sublayer), which has been shown to stabilize training for deeper models:
+
+$$
+\text{output} = x + \text{Sublayer}(\text{LayerNorm}(x))
+$$
+
+Layer normalization computes statistics across the feature dimension for each individual example:
+
+$$
+\text{LayerNorm}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+$$
+
+where $\mu = \frac{1}{d}\sum_{i=1}^{d} x_i$, $\sigma^2 = \frac{1}{d}\sum_{i=1}^{d}(x_i - \mu)^2$, and $\gamma, \beta$ are learned parameters.
+
+The residual connection is critical: it provides a direct gradient highway, enabling training of very deep networks (GPT-3 has 96 layers!).
+
+## Positional Encoding
+
+Since self-attention is **permutation-equivariant** — it treats the input as a set rather than a sequence — we need to inject positional information explicitly. Without positional encoding, the Transformer cannot distinguish "the cat sat on the mat" from "mat the on sat cat the."
+
+### Sinusoidal Positional Encoding
+
+The original paper proposed fixed sinusoidal encodings:
+
+$$
+PE_{(pos, 2i)} = \sin\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+$$
+PE_{(pos, 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+where $pos$ is the position and $i$ is the dimension index. Each dimension corresponds to a sinusoid with a different wavelength, forming a geometric progression from $2\pi$ to $10000 \cdot 2\pi$.
+
+<Callout type="tip">
+Why sinusoids? The authors hypothesized that this encoding allows the model to easily learn to attend to relative positions, since for any fixed offset $k$, $PE_{pos+k}$ can be represented as a linear function of $PE_{pos}$. Specifically, there exists a matrix $M_k$ (independent of $pos$) such that $PE_{pos+k} = M_k \cdot PE_{pos}$.
+</Callout>
+
+```python
+class SinusoidalPositionalEncoding(nn.Module):
+    """Sinusoidal Positional Encoding from 'Attention Is All You Need'."""
+
+    def __init__(self, d_model: int, max_len: int = 5000):
+        super().__init__()
+        pe = torch.zeros(max_len, d_model)
+        position = torch.arange(0, max_len).unsqueeze(1).float()
+
+        div_term = torch.exp(
+            torch.arange(0, d_model, 2).float()
+            * -(math.log(10000.0) / d_model)
+        )
+
+        pe[:, 0::2] = torch.sin(position * div_term)
+        pe[:, 1::2] = torch.cos(position * div_term)
+
+        # Register as buffer (not a parameter, but saved with model)
+        self.register_buffer("pe", pe.unsqueeze(0))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: (batch, seq_len, d_model)
+        return x + self.pe[:, : x.size(1)]
+```
+
+### Modern Alternatives
+
+- **Learned Positional Embeddings**: BERT and GPT use a learned embedding table $W_P \in \mathbb{R}^{n_{\max} \times d_{\text{model}}}$. Simpler but limited to the maximum length seen during training.
+- **Rotary Position Embeddings (RoPE)**: Used in LLaMA, Mistral, and most modern LLMs. RoPE encodes position through rotation matrices applied to query and key vectors, naturally capturing relative positions:
+
+$$
+f_q(x_m, m) = (W_q x_m) e^{im\theta}, \quad f_k(x_n, n) = (W_k x_n) e^{in\theta}
+$$
+
+The dot product then depends only on $m - n$: $\text{Re}[f_q^* f_k] = g(x_m, x_n, m-n)$.
+
+- **ALiBi (Attention with Linear Biases)**: Adds a linear bias to attention scores based on distance, with no learned parameters: $\text{score}_{ij} = q_i \cdot k_j - m \cdot |i - j|$.
+
+## The Complete Transformer Block
+
+A single Transformer encoder block combines everything we've discussed:
+
+```python
+class TransformerEncoderBlock(nn.Module):
+    """Single Transformer Encoder Block (Pre-LN variant)."""
+
+    def __init__(
+        self,
+        d_model: int = 512,
+        num_heads: int = 8,
+        d_ff: int = 2048,
+        dropout: float = 0.1,
+    ):
+        super().__init__()
+        self.attn = MultiHeadAttention(d_model, num_heads, dropout)
+        self.ffn = FeedForward(d_model, d_ff, dropout)
+        self.norm1 = nn.LayerNorm(d_model)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.dropout1 = nn.Dropout(dropout)
+        self.dropout2 = nn.Dropout(dropout)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        # Pre-LN: normalize -> sublayer -> residual
+        attn_out = self.attn(
+            self.norm1(x), self.norm1(x), self.norm1(x), mask
+        )
+        x = x + self.dropout1(attn_out)
+
+        ffn_out = self.ffn(self.norm2(x))
+        x = x + self.dropout2(ffn_out)
+
+        return x
+```
+
+The data flow through one block:
+
+| Step | Operation | Dimensions |
+|------|-----------|------------|
+| 1 | Layer Norm | $(B, n, d_{\text{model}})$ |
+| 2 | Multi-Head Attention | $(B, n, d_{\text{model}}) \to (B, n, d_{\text{model}})$ |
+| 3 | Residual + Dropout | $(B, n, d_{\text{model}})$ |
+| 4 | Layer Norm | $(B, n, d_{\text{model}})$ |
+| 5 | Feed-Forward Network | $(B, n, d_{\text{model}}) \to (B, n, d_{ff}) \to (B, n, d_{\text{model}})$ |
+| 6 | Residual + Dropout | $(B, n, d_{\text{model}})$ |
+
+## Encoder-Decoder Architecture
+
+The original Transformer is an **encoder-decoder** model for sequence-to-sequence tasks (e.g., machine translation).
+
+### Encoder
+
+The encoder consists of $N = 6$ identical layers. Each layer has:
+1. Multi-head **self-attention** (tokens attend to all other tokens in the input)
+2. Position-wise FFN
+
+### Decoder
+
+The decoder also has $N = 6$ layers, but each layer has three sublayers:
+1. **Masked** multi-head self-attention (causal mask prevents attending to future tokens)
+2. Multi-head **cross-attention** (queries from decoder, keys/values from encoder output)
+3. Position-wise FFN
+
+Cross-attention is the bridge between encoder and decoder:
+
+$$
+\text{CrossAttn}(X_{\text{dec}}, X_{\text{enc}}) = \text{MultiHead}(Q = X_{\text{dec}},\; K = X_{\text{enc}},\; V = X_{\text{enc}})
+$$
+
+This allows each decoder position to attend over all encoder positions, learning which parts of the input are relevant for generating each output token.
+
+## Training: The Loss Function
+
+For language generation, the Transformer is trained with **cross-entropy loss** over the vocabulary:
+
+$$
+\mathcal{L} = -\sum_{t=1}^{T} \log P(y_t \mid y_{<t}, X)
+$$
+
+where $y_t$ is the target token at position $t$, and $P$ is the model's predicted probability distribution. The output logits $z \in \mathbb{R}^{|V|}$ are passed through softmax:
+
+$$
+P(y_t = w) = \frac{\exp(z_w)}{\sum_{w'=1}^{|V|} \exp(z_{w'})}
+$$
+
+### Label Smoothing
+
+The original paper uses **label smoothing** with $\epsilon = 0.1$:
+
+$$
+q(w) = \begin{cases} 1 - \epsilon & \text{if } w = y_t \\ \frac{\epsilon}{|V| - 1} & \text{otherwise} \end{cases}
+$$
+
+This prevents the model from becoming overconfident and improves generalization, at a small cost to perplexity.
+
+## Computational Complexity Analysis
+
+Understanding the computational cost is crucial for working with Transformers at scale:
+
+| Operation | Time Complexity | Space Complexity |
+|-----------|----------------|------------------|
+| Self-Attention | $O(n^2 \cdot d)$ | $O(n^2 + n \cdot d)$ |
+| FFN | $O(n \cdot d^2)$ | $O(n \cdot d)$ |
+| Full Layer | $O(n^2 \cdot d + n \cdot d^2)$ | $O(n^2 + n \cdot d)$ |
+
+For short sequences ($n \ll d$), the FFN dominates. For long sequences ($n \gg d$), self-attention dominates due to its quadratic scaling. This is why efficient attention variants are critical for long-context models.
+
+<Callout type="warning">
+The $O(n^2)$ memory requirement of self-attention becomes prohibitive for very long sequences. At $n = 100{,}000$ tokens with FP16, the attention matrix alone requires ~18 GB. This motivates techniques like **Flash Attention** (tiled computation to avoid materializing the full matrix), **sparse attention** (only attend to a subset of tokens), and **linear attention** (approximate attention in $O(n)$).
+</Callout>
+
+## From Transformers to Modern LLMs
+
+The original Transformer has spawned an entire ecosystem of models:
+
+- **Encoder-only** (BERT, RoBERTa): Bidirectional attention, pre-trained with masked language modeling. Excel at understanding tasks (classification, NER, QA).
+- **Decoder-only** (GPT, LLaMA, Mistral): Causal attention, pre-trained with next-token prediction. Excel at generation tasks and have become the dominant paradigm.
+- **Encoder-Decoder** (T5, BART): The original architecture. Still used for translation, summarization, and some structured tasks.
+
+The key insight that unlocked modern LLMs was **scaling**: more parameters, more data, and more compute lead to emergent capabilities. GPT-3 (175B parameters) showed that a sufficiently large decoder-only Transformer trained on enough data can perform few-shot learning, reasoning, and even code generation without any task-specific fine-tuning.
+
+## Conclusion
+
+The Transformer architecture is arguably the most impactful neural network design of the past decade. Its elegance lies in the simplicity of the core mechanism — just matrix multiplications, softmax, and linear projections — yet it scales to models with hundreds of billions of parameters that can write code, translate languages, and carry conversations.
+
+The key takeaways:
+
+1. **Self-attention** replaces recurrence with $O(1)$ sequential operations, enabling parallelism
+2. **Multi-head attention** captures diverse relationship types simultaneously
+3. **Positional encodings** inject sequence order into a permutation-equivariant architecture
+4. **Residual connections** and **layer normalization** enable training of very deep networks
+5. The architecture's **scalability** is what made the current LLM revolution possible
+
+Understanding these fundamentals gives you the foundation to grasp modern advances — from Flash Attention to mixture-of-experts to multimodal models — because they all build on the same Transformer backbone.
+
+---
+
+*What aspects of the Transformer architecture would you like me to explore further? Feel free to reach out through the contact page!*
