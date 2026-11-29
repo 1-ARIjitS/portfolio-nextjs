@@ -163,7 +163,7 @@ export default function PublicationsSection() {
                                 key={idx}
                                 className="grid grid-cols-[20px_minmax(0,1fr)] gap-3 py-3.5 text-[1rem] leading-relaxed text-foreground/75"
                               >
-                                <span aria-hidden="true" className="mt-[0.8em] h-px w-3 bg-foreground/35" />
+                                <span aria-hidden="true" className="mt-[0.62em] ml-1 h-1.5 w-1.5 rounded-full bg-foreground/45" />
                                 <span>{withFigures(achievement)}</span>
                               </li>
                             ))}

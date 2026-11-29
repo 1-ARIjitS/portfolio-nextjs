@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="t d">
+<title id="t">The Transformer encoder–decoder architecture</title>
+<desc id="d">Encoder: input embedding plus positional encoding, then N layers of multi-head self-attention and feed-forward, each followed by add and norm with a residual connection. Decoder: output embedding plus positional encoding, then N layers of masked multi-head self-attention, multi-head cross-attention over the encoder output, and feed-forward, each followed by add and norm. A final linear layer and softmax give output probabilities.</desc>
+<defs>
+<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1b2133"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b909c"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2446c5"/></marker>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1b2133}
+.eb{font-size:15px;font-weight:600;letter-spacing:2.6px;fill:#5d6270}
+.h1{font-size:52px;font-weight:650;letter-spacing:-1.4px}
+.h1m{font-size:52px;font-weight:650;letter-spacing:-1.4px;fill:#8b909c}
+.lead{font-size:19px;fill:#5d6270}
+.lbl{font-size:18.5px;font-weight:600}
+.sm{font-size:14.5px;fill:#5d6270}
+.tag{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:#5d6270}
+.qkv{font-size:13px;font-weight:700;fill:#2446c5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.nx{font-size:24px;font-weight:650;fill:#1b2133}
+.panel{fill:#fdfdfb;stroke:#d3d4ce;stroke-width:1.75}
+.att{fill:#e6ebfc;stroke:#93a6e6;stroke-width:1.75}
+.ffn{fill:#f4ecda;stroke:#cfb98a;stroke-width:1.75}
+.norm{fill:#ffffff;stroke:#c7c9c3;stroke-width:1.75}
+.emb{fill:#efefea;stroke:#c7c9c3;stroke-width:1.75}
+.head{fill:#ebeee9;stroke:#b9bdb6;stroke-width:1.75}
+.flow{fill:none;stroke:#1b2133;stroke-width:2;stroke-linejoin:round;marker-end:url(#ai)}
+.res{fill:none;stroke:#8b909c;stroke-width:1.75;stroke-linejoin:round;marker-end:url(#ar)}
+.mem{fill:none;stroke:#2446c5;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#ab)}
+.jd{fill:#1b2133}.rd{fill:#8b909c}.bd{fill:#2446c5}
+.add{fill:#ffffff;stroke:#1b2133;stroke-width:2}
+.plus{stroke:#1b2133;stroke-width:2;stroke-linecap:round}
+.pe{fill:#ffffff;stroke:#c7c9c3;stroke-width:1.75}
+.sine{fill:none;stroke:#2446c5;stroke-width:2;stroke-linecap:round}
+</style>
+</defs>
+<rect width="1600" height="900" fill="#f6f6f3"/>
+<text x="72" y="150" class="eb">ARCHITECTURE NOTES</text>
+<text x="72" y="214" class="h1">The Transformer,</text>
+<text x="72" y="274" class="h1m">end to end</text>
+<text x="72" y="334" class="lead">An encoder turns the source sentence into</text>
+<text x="72" y="362" class="lead">memory; a decoder attends to that memory</text>
+<text x="72" y="390" class="lead">while it generates one token at a time.</text>
+<rect x="72" y="452" width="30" height="20" rx="5" class="att"/>
+<text x="116" y="467" class="sm">Multi-head attention</text>
+<rect x="72" y="490" width="30" height="20" rx="5" class="ffn"/>
+<text x="116" y="505" class="sm">Position-wise feed-forward</text>
+<rect x="72" y="528" width="30" height="20" rx="5" class="norm"/>
+<text x="116" y="543" class="sm">Add &amp; Norm (residual + LayerNorm)</text>
+<path d="M72 576H100" class="res"/>
+<text x="116" y="581" class="sm">Residual connection</text>
+<path d="M72 614H100" class="mem"/>
+<text x="116" y="619" class="sm">Encoder output → decoder keys &amp; values</text>
+<text x="72" y="842" class="sm">After Vaswani et al., “Attention Is All You Need” (2017), post-LN.</text>
+<g transform="translate(0 12)">
+<rect x="575" y="354" width="350" height="306" rx="18" class="panel"/>
+<rect x="1075" y="192" width="350" height="468" rx="18" class="panel"/>
+<text x="559" y="515.0" text-anchor="end" class="nx">N×</text>
+<text x="1441" y="434.0" class="nx">×N</text>
+<text x="750" y="830" text-anchor="middle" class="tag">INPUTS</text>
+<path d="M750 812V772" class="flow"/>
+<rect x="610" y="728" width="280" height="44" rx="9" class="emb"/>
+<text x="750" y="756.5" text-anchor="middle" class="lbl">Input embedding</text>
+<path d="M750 728V706" class="flow"/>
+<path d="M696 692H736" class="flow"/>
+<circle cx="678" cy="692" r="18" class="pe"/>
+<path d="M667 692C671 680 675 680 678 692S685 704 689 692" class="sine"/>
+<text x="650" y="687" text-anchor="end" class="sm">Positional</text>
+<text x="650" y="706" text-anchor="end" class="sm">encoding</text>
+<circle cx="750" cy="692" r="14" class="add"/>
+<path d="M743 692H757M750 685V699" class="plus"/>
+<path d="M750 678V604" class="flow"/>
+<path d="M750 628H670V604" class="flow"/>
+<path d="M750 628H830V604" class="flow"/>
+<circle cx="750" cy="628" r="3.5" class="jd"/>
+<path d="M750 644H590V517H610" class="res"/>
+<circle cx="750" cy="644" r="3.5" class="rd"/>
+<rect x="610" y="556" width="280" height="48" rx="9" class="att"/>
+<text x="750" y="586.5" text-anchor="middle" class="lbl">Multi-head attention</text>
+<path d="M750 556V534" class="flow"/>
+<rect x="610" y="500" width="280" height="34" rx="9" class="norm"/>
+<text x="750" y="523.5" text-anchor="middle" class="lbl">Add &amp; Norm</text>
+<path d="M750 500V470" class="flow"/>
+<path d="M750 485H590V389H610" class="res"/>
+<circle cx="750" cy="485" r="3.5" class="rd"/>
+<rect x="610" y="428" width="280" height="42" rx="9" class="ffn"/>
+<text x="750" y="455.5" text-anchor="middle" class="lbl">Feed forward</text>
+<path d="M750 428V406" class="flow"/>
+<rect x="610" y="372" width="280" height="34" rx="9" class="norm"/>
+<text x="750" y="395.5" text-anchor="middle" class="lbl">Add &amp; Norm</text>
+<path d="M750 372V320H1000V470H1210V442" class="mem"/>
+<path d="M1150 470V442" class="mem"/>
+<circle cx="1150" cy="470" r="3.5" class="bd"/>
+<text x="875.0" y="308" text-anchor="middle" class="tag" style="fill:#2446c5">ENCODER OUTPUT</text>
+<text x="1250" y="830" text-anchor="middle" class="tag">OUTPUTS (SHIFTED RIGHT)</text>
+<path d="M1250 812V772" class="flow"/>
+<rect x="1110" y="728" width="280" height="44" rx="9" class="emb"/>
+<text x="1250" y="756.5" text-anchor="middle" class="lbl">Output embedding</text>
+<path d="M1250 728V706" class="flow"/>
+<path d="M1304 692H1264" class="flow"/>
+<circle cx="1322" cy="692" r="18" class="pe"/>
+<path d="M1311 692C1315 680 1319 680 1322 692S1329 704 1333 692" class="sine"/>
+<text x="1350" y="687" text-anchor="start" class="sm">Positional</text>
+<text x="1350" y="706" text-anchor="start" class="sm">encoding</text>
+<circle cx="1250" cy="692" r="14" class="add"/>
+<path d="M1243 692H1257M1250 685V699" class="plus"/>
+<path d="M1250 678V604" class="flow"/>
+<path d="M1250 628H1170V604" class="flow"/>
+<path d="M1250 628H1330V604" class="flow"/>
+<circle cx="1250" cy="628" r="3.5" class="jd"/>
+<path d="M1250 644H1410V517H1390" class="res"/>
+<circle cx="1250" cy="644" r="3.5" class="rd"/>
+<rect x="1110" y="556" width="280" height="48" rx="9" class="att"/>
+<text x="1250" y="586.5" text-anchor="middle" class="lbl">Masked multi-head attention</text>
+<path d="M1250 556V534" class="flow"/>
+<rect x="1110" y="500" width="280" height="34" rx="9" class="norm"/>
+<text x="1250" y="523.5" text-anchor="middle" class="lbl">Add &amp; Norm</text>
+<path d="M1250 500V486H1310V442" class="flow"/>
+<path d="M1310 486H1410V355H1390" class="res"/>
+<circle cx="1310" cy="486" r="3.5" class="rd"/>
+<text x="1157" y="462" class="qkv">V</text>
+<text x="1217" y="462" class="qkv">K</text>
+<text x="1317" y="468" class="qkv" style="fill:#1b2133">Q</text>
+<rect x="1110" y="394" width="280" height="48" rx="9" class="att"/>
+<text x="1250" y="424.5" text-anchor="middle" class="lbl">Multi-head attention</text>
+<path d="M1250 394V372" class="flow"/>
+<rect x="1110" y="338" width="280" height="34" rx="9" class="norm"/>
+<text x="1250" y="361.5" text-anchor="middle" class="lbl">Add &amp; Norm</text>
+<path d="M1250 338V308" class="flow"/>
+<path d="M1250 323H1410V227H1390" class="res"/>
+<circle cx="1250" cy="323" r="3.5" class="rd"/>
+<rect x="1110" y="266" width="280" height="42" rx="9" class="ffn"/>
+<text x="1250" y="293.5" text-anchor="middle" class="lbl">Feed forward</text>
+<path d="M1250 266V244" class="flow"/>
+<rect x="1110" y="210" width="280" height="34" rx="9" class="norm"/>
+<text x="1250" y="233.5" text-anchor="middle" class="lbl">Add &amp; Norm</text>
+<path d="M1250 210V174" class="flow"/>
+<rect x="1110" y="138" width="280" height="36" rx="9" class="head"/>
+<text x="1250" y="162.5" text-anchor="middle" class="lbl">Linear</text>
+<path d="M1250 138V118" class="flow"/>
+<rect x="1110" y="82" width="280" height="36" rx="9" class="head"/>
+<text x="1250" y="106.5" text-anchor="middle" class="lbl">Softmax</text>
+<path d="M1250 82V58" class="flow"/>
+<text x="1250" y="46" text-anchor="middle" class="tag">OUTPUT PROBABILITIES</text>
+</g></svg>

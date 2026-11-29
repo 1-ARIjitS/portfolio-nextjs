@@ -1,6 +1,7 @@
 ---
 title: "Building RAG Applications with LangChain: A Practical Guide"
 description: "A step-by-step tutorial on building Retrieval-Augmented Generation (RAG) applications using LangChain. Learn how to combine LLMs with your own data for accurate, grounded responses."
+coverImage: "/images/blog-covers/building-rag-applications.svg"
 date: "2026-01-28"
 tags: ["AI", "LLM", "RAG", "Tutorial", "LangChain"]
 category: "Tutorial"
@@ -20,9 +21,18 @@ The basic RAG pipeline looks like this:
 4. **Retrieve**: Find relevant chunks for a given query
 5. **Generate**: Pass retrieved context + query to an LLM
 
+<RagWalkthrough />
+
 <Callout type="info">
 RAG is particularly useful when you need the LLM to answer questions about proprietary data, recent events, or domain-specific knowledge that wasn't part of the model's training set.
 </Callout>
+
+<figure>
+  <video className="w-full rounded-xl border border-border bg-secondary/40" controls playsInline preload="metadata" poster="/videos/rag-explainer-poster.jpg" aria-label="Animated walkthrough of a RAG pipeline: loading documents, chunking with overlap, embeddings, a Chroma vector store, query embedding, top-k and MMR retrieval, the prompt template, the LangChain chain, conversation memory and common pitfalls">
+    <source src="/videos/rag-explainer.mp4" type="video/mp4" />
+  </video>
+  <figcaption className="mt-3 text-center text-sm text-muted-foreground">The whole pipeline in about two minutes: from loading and chunking to retrieval, prompting and a grounded answer.</figcaption>
+</figure>
 
 ## Prerequisites
 
@@ -75,7 +85,9 @@ for loader in loaders:
 
 ## Step 2: Text Splitting
 
-Raw documents are usually too long to fit in an LLM's context window and too broad for meaningful retrieval. We need to split them into smaller, semantically coherent chunks:
+Raw documents are usually too long to fit in an LLM's context window and too broad for meaningful retrieval. We split them into smaller, semantically coherent chunks. A small overlap carries context across each boundary:
+
+<ChunkingFigure />
 
 ```python
 text_splitter = RecursiveCharacterTextSplitter(

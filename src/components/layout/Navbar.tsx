@@ -234,8 +234,8 @@ export default function Navbar() {
             aria-label="Mobile navigation"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: EASE_OUT }}
+            exit={{ opacity: 0, transition: { duration: 0.08, ease: EASE_OUT } }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
             className="fixed inset-0 z-40 flex flex-col bg-background pt-16 lg:hidden"
           >
             <ul className="wrap flex-1 overflow-y-auto py-6">
@@ -246,7 +246,7 @@ export default function Navbar() {
                     key={item.name}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.04 + i * 0.035 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT, delay: 0.02 + i * 0.02 }}
                     className="border-b border-border"
                   >
                     <Link
@@ -270,7 +270,7 @@ export default function Navbar() {
               <m.li
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.04 + navigation.length * 0.035 }}
+                transition={{ duration: 0.16, ease: EASE_OUT }}
               >
                 <Link
                   href="/blog"

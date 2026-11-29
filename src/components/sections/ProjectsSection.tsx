@@ -374,11 +374,11 @@ export default function ProjectsSection() {
                   <div className="lg:col-span-5">
                     <div
                       className={cn(
-                        "mx-auto aspect-[4/5] w-full max-w-[320px] overflow-hidden rounded-[calc(var(--radius)+4px)] sm:max-w-[440px] shadow-lift transition-transform duration-300 ease-crisp lg:max-w-none",
+                        "mx-auto aspect-[4/5] w-full max-w-[320px] overflow-hidden rounded-[calc(var(--radius)+4px)] sm:max-w-[440px] shadow-lift transition-transform duration-300 ease-crisp lg:aspect-auto lg:h-full lg:max-w-none",
                         active ? "scale-100" : "scale-[0.96]"
                       )}
                     >
-                      <ProjectPoster id={project.id} />
+                      <ProjectPoster id={project.id} active={active} />
                     </div>
                   </div>
 
@@ -441,7 +441,7 @@ export default function ProjectsSection() {
                             {medal ? (
                               <Medal className="mt-[0.2em] h-4 w-4 text-primary" strokeWidth={1.6} aria-hidden="true" />
                             ) : (
-                              <span aria-hidden="true" className="mt-[0.8em] h-px w-3 bg-foreground/35" />
+                              <span aria-hidden="true" className="mt-[0.62em] ml-1 h-1.5 w-1.5 rounded-full bg-foreground/45" />
                             )}
                             <span className={medal ? "font-medium text-foreground" : undefined}>
                               {withFigures(rest)}

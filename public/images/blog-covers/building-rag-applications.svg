@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="t d">
+<title id="t">How a RAG application works</title>
+<desc id="d">Indexing, run once: documents are loaded with PyPDFLoader, split into 1,000-character chunks with 200-character overlap, embedded with text-embedding-3-small and stored in Chroma. At query time: the question is embedded, the retriever runs a similarity or MMR search for the top 5 chunks, the chunks and the question (plus chat history) form the prompt, and gpt-4o at temperature 0 writes an answer grounded in the retrieved chunks.</desc>
+<defs>
+<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1b2133"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b909c"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2446c5"/></marker>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1b2133}
+.eb{font-size:15px;font-weight:600;letter-spacing:2.6px;fill:#5d6270}
+.h1{font-size:52px;font-weight:650;letter-spacing:-1.4px}
+.h1m{font-size:52px;font-weight:650;letter-spacing:-1.4px;fill:#8b909c}
+.lead{font-size:19px;fill:#5d6270}
+.lbl{font-size:18.5px;font-weight:600}
+.sm{font-size:14.5px;fill:#5d6270}
+.mono{font-size:13.5px;fill:#5d6270;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tag{font-size:12.5px;font-weight:700;letter-spacing:1.6px;fill:#5d6270}
+.ctxl{font-size:12.5px;font-weight:700;letter-spacing:1.6px;fill:#2446c5}
+.panel{fill:#fdfdfb;stroke:#d3d4ce;stroke-width:1.75}
+.att{fill:#e6ebfc;stroke:#93a6e6;stroke-width:1.75}
+.ffn{fill:#f4ecda;stroke:#cfb98a;stroke-width:1.75}
+.norm{fill:#ffffff;stroke:#1b2133;stroke-width:1.75}
+.emb{fill:#f6f6f3;stroke:#8b909c;stroke-width:1.5;stroke-dasharray:5 4}
+.head{fill:#ebeee9;stroke:#b9bdb6;stroke-width:1.75}
+.flow{fill:none;stroke:#1b2133;stroke-width:2;stroke-linejoin:round;marker-end:url(#ai)}
+.res{fill:none;stroke:#8b909c;stroke-width:1.75;stroke-linejoin:round;marker-end:url(#ar)}
+.ctx{fill:none;stroke:#2446c5;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#ab)}
+</style>
+</defs>
+<rect width="1600" height="900" fill="#f6f6f3"/>
+<text x="72" y="150" class="eb">TUTORIAL · LANGCHAIN</text>
+<text x="72" y="214" class="h1">Retrieve first,</text>
+<text x="72" y="274" class="h1m">then generate</text>
+<text x="72" y="334" class="lead">Index your documents once. At question</text>
+<text x="72" y="362" class="lead">time, fetch the most relevant chunks and</text>
+<text x="72" y="390" class="lead">hand them to the LLM as context, so its</text>
+<text x="72" y="418" class="lead">answers stay grounded in your data.</text>
+<rect x="72" y="475" width="30" height="20" rx="5" class="ffn"/>
+<text x="116" y="490" class="sm">Indexing: runs once, offline</text>
+<rect x="72" y="513" width="30" height="20" rx="5" class="att"/>
+<text x="116" y="528" class="sm">Query path: runs for every question</text>
+<rect x="72" y="551" width="30" height="20" rx="5" class="head"/>
+<text x="116" y="566" class="sm">Language model</text>
+<rect x="72" y="589" width="30" height="20" rx="5" class="emb"/>
+<text x="116" y="604" class="sm">Conversation memory</text>
+<path d="M72 637H100" class="flow"/><text x="116" y="642" class="sm">Data flow</text>
+<path d="M72 675H100" class="ctx"/><text x="116" y="680" class="sm">Retrieved context</text>
+<text x="72" y="826" class="sm">Settings from the post: chunk_size 1000 · chunk_overlap 200 · k = 5 · gpt-4o at temperature 0.</text>
+<rect x="540" y="110" width="1000" height="222" rx="16" class="panel"/>
+<text x="564" y="142" class="tag">1 · INDEXING — RUNS ONCE</text>
+<rect x="560" y="164" width="210" height="128" rx="10" class="ffn"/>
+<text x="665.0" y="191" text-anchor="middle" class="tag">STEP 1</text>
+<text x="665.0" y="221" text-anchor="middle" class="lbl">Documents</text>
+<text x="665.0" y="245" text-anchor="middle" class="sm">PDFs, pages, files</text>
+<text x="665.0" y="264" text-anchor="middle" class="mono">PyPDFLoader</text>
+<rect x="810" y="164" width="210" height="128" rx="10" class="ffn"/>
+<text x="915.0" y="191" text-anchor="middle" class="tag">STEP 2</text>
+<text x="915.0" y="221" text-anchor="middle" class="lbl">Text splitter</text>
+<text x="915.0" y="245" text-anchor="middle" class="sm">chunks of 1,000 chars</text>
+<text x="915.0" y="264" text-anchor="middle" class="sm">200-char overlap</text>
+<path d="M774 228.0H806" class="flow"/>
+<rect x="1060" y="164" width="210" height="128" rx="10" class="ffn"/>
+<text x="1165.0" y="191" text-anchor="middle" class="tag">STEP 3</text>
+<text x="1165.0" y="221" text-anchor="middle" class="lbl">Embeddings</text>
+<text x="1165.0" y="245" text-anchor="middle" class="sm">one vector per chunk</text>
+<text x="1165.0" y="264" text-anchor="middle" class="mono">text-embedding-3-small</text>
+<path d="M1024 228.0H1056" class="flow"/>
+<rect x="1310" y="164" width="210" height="128" rx="10" class="ffn"/>
+<text x="1415.0" y="191" text-anchor="middle" class="tag">STEP 3</text>
+<text x="1415.0" y="221" text-anchor="middle" class="lbl">Vector store</text>
+<text x="1415.0" y="245" text-anchor="middle" class="sm">chunk + vector + metadata</text>
+<text x="1415.0" y="264" text-anchor="middle" class="mono">Chroma</text>
+<path d="M1274 228.0H1306" class="flow"/>
+<rect x="540" y="434" width="1000" height="332" rx="16" class="panel"/>
+<text x="564" y="466" class="tag">2 · QUERY — EVERY QUESTION</text>
+<rect x="560" y="494" width="168" height="128" rx="10" class="att"/>
+<text x="644.0" y="521" text-anchor="middle" class="tag">INPUT</text>
+<text x="644.0" y="551" text-anchor="middle" class="lbl">Question</text>
+<text x="644.0" y="575" text-anchor="middle" class="sm">from the user</text>
+<text x="644.0" y="594" text-anchor="middle" class="sm">“What is the main…”</text>
+<rect x="758" y="494" width="168" height="128" rx="10" class="att"/>
+<text x="842.0" y="521" text-anchor="middle" class="tag">STEP 4</text>
+<text x="842.0" y="551" text-anchor="middle" class="lbl">Retriever</text>
+<text x="842.0" y="575" text-anchor="middle" class="sm">embeds the query</text>
+<text x="842.0" y="594" text-anchor="middle" class="sm">top k = 5 · sim / MMR</text>
+<path d="M732 558.0H754" class="flow"/>
+<rect x="956" y="494" width="168" height="128" rx="10" class="att"/>
+<text x="1040.0" y="521" text-anchor="middle" class="tag">STEP 5</text>
+<text x="1040.0" y="551" text-anchor="middle" class="lbl">Prompt</text>
+<text x="1040.0" y="575" text-anchor="middle" class="sm">retrieved context</text>
+<text x="1040.0" y="594" text-anchor="middle" class="sm">+ the question</text>
+<path d="M930 558.0H952" class="ctx"/>
+<rect x="1154" y="494" width="168" height="128" rx="10" class="head"/>
+<text x="1238.0" y="521" text-anchor="middle" class="tag">STEP 5</text>
+<text x="1238.0" y="551" text-anchor="middle" class="lbl">LLM</text>
+<text x="1238.0" y="575" text-anchor="middle" class="sm">reads the prompt</text>
+<text x="1238.0" y="594" text-anchor="middle" class="mono">gpt-4o, temp 0</text>
+<path d="M1128 558.0H1150" class="flow"/>
+<rect x="1352" y="494" width="168" height="128" rx="10" class="norm"/>
+<text x="1436.0" y="521" text-anchor="middle" class="tag">OUTPUT</text>
+<text x="1436.0" y="551" text-anchor="middle" class="lbl">Answer</text>
+<text x="1436.0" y="575" text-anchor="middle" class="sm">grounded in the</text>
+<text x="1436.0" y="594" text-anchor="middle" class="sm">retrieved chunks</text>
+<path d="M1326 558.0H1348" class="flow"/>
+<path d="M1415.0 292V384H842.0V490" class="ctx"/>
+<text x="1128.5" y="374" text-anchor="middle" class="ctxl">SIMILARITY SEARCH → TOP-5 CHUNKS</text>
+<path d="M644.0 622V650H1010V626" class="res"/>
+<text x="827.0" y="644" text-anchor="middle" class="sm">question</text>
+<rect x="950" y="674" width="180" height="54" rx="10" class="emb"/>
+<text x="1040.0" y="697" text-anchor="middle" class="tag">STEP 6</text>
+<text x="1040.0" y="718" text-anchor="middle" class="sm">chat history</text>
+<path d="M1074 674V626" class="res"/>
+</svg>

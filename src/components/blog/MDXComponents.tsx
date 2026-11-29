@@ -2,6 +2,14 @@ import React from "react";
 import Link from "next/link";
 import { Info, AlertTriangle, Lightbulb } from "lucide-react";
 import CopyButton from "./CopyButton";
+import {
+  ChunkingFigure,
+  EncoderDecoderFigure,
+  MultiHeadFigure,
+  PositionalEncodingFigure,
+  TransformerBlockFigure,
+} from "./BlogFigures";
+import { AttentionWalkthrough, RagWalkthrough } from "./InteractiveWalkthroughs";
 
 export function Callout({
   type = "info",
@@ -265,5 +273,12 @@ export const mdxComponents = {
       {children}
     </em>
   ),
+  RagWalkthrough,
+  ChunkingFigure,
+  AttentionWalkthrough,
+  MultiHeadFigure,
+  PositionalEncodingFigure,
+  TransformerBlockFigure,
+  EncoderDecoderFigure,
   Callout,
 };

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { BlogPostMeta } from "@/lib/blog";
@@ -143,12 +144,15 @@ export default function BlogCard({
       <Link href={href} className="block group" prefetch>
         <article className="surface-card p-5 sm:p-6 lg:p-7 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center transition-[border-color,transform] duration-200 ease-crisp group-hover:-translate-y-0.5">
           <div className="lg:col-span-6">
-            <div className="aspect-[16/9] w-full rounded-lg overflow-hidden border border-border">
+        <div className={`relative ${post.slug === "my-journey-into-data-science" ? "aspect-[3/2]" : "aspect-[16/9]"} w-full rounded-lg overflow-hidden border border-border`}>
               {post.coverImage ? (
-                <img
+                <Image
                   src={post.coverImage}
                   alt={post.title}
-                  className="w-full h-full object-cover"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
                 />
               ) : (
                 <EditorialCoverPlate
@@ -212,12 +216,14 @@ export default function BlogCard({
   return (
     <Link href={href} className="block h-full group" prefetch>
       <article className="surface-card h-full p-5 flex flex-col transition-[border-color,transform] duration-200 ease-crisp group-hover:-translate-y-0.5">
-        <div className="aspect-[16/9] w-full rounded-lg overflow-hidden border border-border mb-4 flex-shrink-0">
+        <div className={`relative ${post.slug === "my-journey-into-data-science" ? "aspect-[3/2]" : "aspect-[16/9]"} w-full rounded-lg overflow-hidden border border-border mb-4 flex-shrink-0`}>
           {post.coverImage ? (
-            <img
+            <Image
               src={post.coverImage}
               alt={post.title}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 768px) 100vw, 33vw"
+              className="object-cover"
             />
           ) : (
             <EditorialCoverPlate category={post.category} title={post.title} />

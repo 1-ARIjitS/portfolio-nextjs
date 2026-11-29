@@ -1,4 +1,5 @@
 import { useId } from "react";
+import Image from "next/image";
 
 /**
  * Project plates: one series, drawn like figures in a paper. Every plate shares
@@ -410,9 +411,44 @@ const PLATES: Record<string, () => React.ReactElement> = {
   klinic: KlinicPlate,
 };
 
-export function ProjectPoster({ id }: { id: string }) {
+export function ProjectPoster({ id }: { id: string; active?: boolean }) {
   const P = PLATES[id];
-  return P ? <P /> : null;
+  const hide = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    event.currentTarget.style.display = "none";
+  };
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[hsl(var(--plate-ground))]">
+      {P && <div className="absolute inset-0" aria-hidden="true"><P /></div>}
+      {/* Phones show the original 4:5 cover. On desktop the frame matches the text column
+          (about 1:1.5 to 1:2.2), so it uses a tall 900×2000 version: the original, untouched in
+          the middle, with the scene extended above and below. Both are lazy, so only one loads. */}
+      <Image
+        src={`/images/project-covers/${id}.jpg`}
+        alt=""
+        fill
+        sizes="90vw"
+        className="relative z-10 object-cover lg:hidden"
+        onError={hide}
+      />
+      <Image
+        src={`/images/project-covers/${id}-tall.jpg`}
+        alt=""
+        fill
+        sizes="40vw"
+        className="relative z-10 hidden object-cover lg:block"
+        onError={hide}
+      />
+      {id === "revpoints-plus" && (
+        <Image
+          src="/logos/revolut.svg"
+          alt="Revolut logo"
+          width={24}
+          height={30}
+          className="absolute left-5 top-5 z-20 h-7 w-6 brightness-0 invert drop-shadow-md"
+        />
+      )}
+    </div>
+  );
 }
 
 export function ProjectMark({ id }: { id: string }) {

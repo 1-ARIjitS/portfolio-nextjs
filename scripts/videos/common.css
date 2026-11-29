@@ -1,0 +1,25 @@
+:root{--paper:#f6f6f3;--ink:#1b2133;--muted:#5d6270;--faint:#8b909c;--blue:#2446c5;--line:#d3d4ce}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif}
+.top{position:absolute;left:110px;top:66px;right:110px;display:flex;justify-content:space-between;font-size:17px;font-weight:600;letter-spacing:3px;color:var(--muted)}
+.progress{position:absolute;left:110px;right:110px;bottom:58px;height:4px;background:#e2e2dc;border-radius:2px}
+.progress i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:2px}
+.progress b{position:absolute;top:-5px;width:2px;height:14px;background:#c9cac4}
+.scene{position:absolute;inset:0;opacity:0}
+.textcol{position:absolute;left:110px;top:168px;width:680px}
+.kicker{font-size:18px;font-weight:700;letter-spacing:2.6px;color:var(--blue);margin-bottom:20px}
+h1{font-size:58px;line-height:1.06;letter-spacing:-1.5px;margin:0 0 30px;font-weight:650}
+.dots{display:flex;gap:9px;margin-bottom:30px}
+.dots span{width:9px;height:9px;border-radius:50%;background:#d6d6cf}
+.dots span.on{background:var(--blue)}
+.caps{position:relative;height:460px}
+.cap{position:absolute;left:0;right:0;top:0;opacity:0}
+.captext{font-size:32px;line-height:1.42;color:var(--muted)}
+.captext strong{color:var(--ink);font-weight:600}
+.captext code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8em;color:var(--ink);background:#ebebe5;border-radius:6px;padding:1px 7px}
+.formula{margin-top:34px;font-size:30px;padding:20px 28px;background:#fff;border:1.5px solid var(--line);border-radius:14px;display:inline-block}
+.visual{position:absolute;left:880px;top:140px;width:930px;height:820px}
+svg text{font-family:inherit}
+.vlbl{font-size:22px;font-weight:600;fill:var(--ink)}
+.vsm{font-size:18px;fill:var(--muted)}
+.vtag{font-size:15px;font-weight:700;letter-spacing:2px;fill:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}

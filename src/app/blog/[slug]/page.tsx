@@ -43,7 +43,8 @@ export async function generateMetadata({
     return { title: "Post Not Found" };
   }
 
-  const socialImage = post.coverImage
+  // Social sites don't render SVG previews; fall back to the generated card.
+  const socialImage = post.coverImage && !post.coverImage.endsWith(".svg")
     ? post.coverImage
     : `/blog/${slug}/opengraph-image`;
 
@@ -99,7 +100,7 @@ export default async function BlogPostPage({
   const { prev, next } = getAdjacentPosts(slug);
   const relatedPosts = getRelatedPosts(slug, 2);
   const canonicalUrl = `${BASE_URL}/blog/${slug}`;
-  const socialImage = post.coverImage
+  const socialImage = post.coverImage && !post.coverImage.endsWith(".svg")
     ? post.coverImage.startsWith("http")
       ? post.coverImage
       : `${BASE_URL}${post.coverImage}`

@@ -104,11 +104,16 @@ export default function PostHeader({ post, from }: PostHeaderProps) {
       </div>
 
       {post.coverImage && (
-        <div className="relative aspect-[16/9] max-h-[460px] w-full rounded-xl overflow-hidden border border-border bg-secondary/40">
-          <img
+        <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-border bg-secondary/40">
+          <Image
             src={post.coverImage}
-            alt={post.title}
-            className="w-full h-full object-cover"
+            alt={post.slug === "my-journey-into-data-science"
+              ? "Route map from Bhubaneswar, India to Fredericton, Brussels, Barcelona, Paris, and Dubai"
+              : post.title}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 768px"
+            className="object-cover"
           />
         </div>
       )}

@@ -68,7 +68,7 @@
     --dur-fast: 100ms;
     --dur-base: 160ms;
     --dur-slow: 240ms;
-    --dur-enter: 480ms;
+    --dur-enter: 260ms;
 
     --nav-h: 64px;
   }
@@ -570,6 +570,13 @@
     background: hsl(var(--secondary) / 0.8);
   }
 
+  /* Skip layout/paint of off-screen article blocks for the first paint only: halves the
+     swap time on math-heavy posts. TableOfContents sets data-settled right after. */
+  .prose-katex:not([data-settled]) > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+
   /* KaTeX Math Rendering */
   .prose-katex .katex-display {
     @apply my-6 overflow-x-auto overflow-y-hidden py-2;
@@ -669,29 +676,29 @@
   @media (prefers-reduced-motion: no-preference) {
     .enter {
       animation: enter-rise var(--dur-enter) var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-fade {
-      animation: enter-fade 450ms var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation: enter-fade 220ms var(--ease) both;
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-line {
       display: block;
-      animation: enter-line 560ms var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation: enter-line 280ms var(--ease) both;
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-unveil {
-      animation: enter-unveil 650ms var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation: enter-unveil 320ms var(--ease) both;
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-settle {
-      animation: enter-settle 900ms var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation: enter-settle 450ms var(--ease) both;
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-rule {
       transform-origin: left center;
-      animation: rule-draw 500ms var(--ease) both;
-      animation-delay: var(--d, 0ms);
+      animation: rule-draw 260ms var(--ease) both;
+      animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     /* hover-only: runs while a skill node is hovered, never at rest */
     .edge-flow {

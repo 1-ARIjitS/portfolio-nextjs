@@ -1,0 +1,650 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+<link rel="stylesheet" href="common.css">
+<script src="../../node_modules/katex/dist/katex.min.js"></script>
+<script src="build/arch-svg.js"></script>
+<script src="common.js"></script>
+<style>#archwrap{position:absolute;left:860px;top:110px;width:1000px;height:880px}</style>
+</head><body>
+<div class="top"><span id="toplabel"></span><span id="chapter"></span></div>
+<div id="stage"></div>
+<div class="progress"><i id="bar"></i></div>
+<script>
+const TOK = ["The", "cat", "sat", "on", "the", "mat"];
+const ATT = [[.40,.25,.10,.05,.10,.10],[.15,.35,.25,.05,.05,.15],[.05,.35,.25,.15,.05,.15],[.03,.10,.30,.22,.15,.20],[.05,.05,.05,.15,.30,.40],[.05,.30,.10,.15,.10,.30]];
+// logits whose softmax is ATT (row-centred), and the unscaled scores QKᵀ = 8·logits for d_k = 64
+const LOGIT = ATT.map((r) => { const l = r.map(Math.log), m = l.reduce((a, b) => a + b) / l.length; return l.map((x) => x - m); });
+const RAW = LOGIT.map((r) => r.map((x) => 8 * x));
+const MASKED = ATT.map((r, i) => { const v = r.map((w, j) => (j > i ? 0 : w)), s = v.reduce((a, b) => a + b); return v.map((w) => w / s); });
+const fmt = (x, d = 2) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+const ORDER = ["s-inputs", "s-encpe", "s-encatt", "s-encan1", "s-encffn", "s-encstack", "s-memory", "s-decin", "s-decmask", "s-deccross", "s-decffn", "s-decstack", "s-head"];
+const CE = 750, CD = 1250;
+const TINT = { Q: (v) => heat(0.15 + 0.6 * v), K: (v) => `rgb(${Math.round(lerp(250, 196, v))},${Math.round(lerp(241, 170, v))},${Math.round(lerp(222, 112, v))})`, V: (v) => `rgb(${Math.round(lerp(236, 112, v))},${Math.round(lerp(238, 124, v))},${Math.round(lerp(243, 150, v))})` };
+const val = (i, j, s) => 0.5 + 0.5 * Math.sin(i * 1.3 + j * 2.1 + s);
+
+function archSvg(keepIds) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = window.ARCH_SVG.trim();
+  const s = tpl.content.firstElementChild;
+  if (!keepIds) s.querySelectorAll("[id]").forEach((n) => { n.dataset.id = n.id; n.removeAttribute("id"); });
+  return s;
+}
+function archInVisual(svg) {
+  const g = el("g", { transform: "translate(0 -12) scale(.93)" }, svg);
+  const s = archSvg(false);
+  g.appendChild(s);
+  const groups = Object.fromEntries(ORDER.map((id) => [id, s.querySelector(`[data-id="${id}"]`)]));
+  return groups;
+}
+
+// ===================== video 1: architecture walkthrough =====================
+const ARCH = [
+  { id: "intro", kicker: "ARCHITECTURE WALKTHROUGH", title: "The Transformer, block by block", beats: [{ d: 6, cap: "We follow one sentence through the original <strong>encoder–decoder</strong> from “Attention Is All You Need” (2017)." }] },
+  { id: "inputs", groups: ["s-inputs"], kicker: "ENCODER · 1 / 6", title: "Input embedding", beats: [
+    { d: 4.5, cap: "Source tokens are mapped to learned <strong>512-dimensional</strong> vectors." },
+    { d: 4, cap: "Each embedding is scaled by √d<sub>model</sub>.", tex: "\\mathbf{e}_i = W_E[x_i]\\cdot\\sqrt{d_{\\text{model}}}" }] },
+  { id: "encpe", groups: ["s-encpe"], kicker: "ENCODER · 2 / 6", title: "Positional encoding", beats: [
+    { d: 4, cap: "Attention on its own has <strong>no sense of word order</strong>." },
+    { d: 4.5, cap: "So a fixed sinusoidal position signal is <strong>added</strong> to every embedding.", tex: "PE_{(pos,\\,2i)} = \\sin\\!\\big(pos \\,/\\, 10000^{2i/d_{\\text{model}}}\\big)" }] },
+  { id: "encatt", groups: ["s-encatt"], kicker: "ENCODER · 3 / 6", title: "Multi-head self-attention", beats: [
+    { d: 4, cap: "The stream splits three ways. The <strong>query</strong> asks what each token is looking for…" },
+    { d: 4, cap: "…the <strong>key</strong> and <strong>value</strong> say what it offers and what it carries." },
+    { d: 4.5, cap: "Every token attends to every other, in <strong>8 parallel heads</strong>.", tex: "\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V" }],
+    pops: (B) => [B[0] + 0.6, B[1] + 0.4, B[1] + 0.9] },
+  { id: "encan1", groups: ["s-encan1"], kicker: "ENCODER · 4 / 6", title: "Add &amp; Norm", beats: [
+    { d: 4, cap: "A <strong>residual path</strong> carries the input around the attention block…" },
+    { d: 4.5, cap: "…where it is added back and layer-normalized.", tex: "\\text{LayerNorm}\\big(x + \\text{Sublayer}(x)\\big)" }] },
+  { id: "encffn", groups: ["s-encffn"], kicker: "ENCODER · 5 / 6", title: "Feed-forward network", beats: [
+    { d: 4.5, cap: "A position-wise MLP expands each vector <strong>512 → 2048 → 512</strong>." },
+    { d: 4, cap: "It gets its own residual path and Add &amp; Norm.", tex: "\\text{FFN}(x)=\\text{ReLU}(xW_1+b_1)\\,W_2+b_2" }] },
+  { id: "encstack", groups: ["s-encstack"], kicker: "ENCODER · 6 / 6", title: "Stacked N = 6 times", beats: [
+    { d: 4, cap: "That whole layer repeats <strong>six times</strong>." },
+    { d: 4.5, cap: "The result is the <strong>encoder memory</strong>: one context-aware vector per source token." }] },
+  { id: "memory", groups: ["s-memory"], kicker: "THE BRIDGE", title: "Encoder output", beats: [
+    { d: 6, cap: "The memory is handed to <strong>every decoder layer</strong>, as keys and values for cross-attention." }] },
+  { id: "decin", groups: ["s-decin"], kicker: "DECODER · 1 / 5", title: "Shifted outputs", beats: [
+    { d: 4.5, cap: "The decoder reads the target so far, <strong>shifted one position right</strong>." },
+    { d: 4, cap: "It is embedded and position-encoded exactly like the input." }] },
+  { id: "decmask", groups: ["s-decmask"], kicker: "DECODER · 2 / 5", title: "Masked self-attention", beats: [
+    { d: 4.5, cap: "A <strong>causal mask</strong> hides every future position…" },
+    { d: 4.5, cap: "…so position <em>t</em> only sees the tokens up to <em>t</em>.", tex: "\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}} + M\\right)V" }],
+    pops: (B) => [0, 1, 2, 3].map((k) => B[0] + 0.7 + k * 0.45) },
+  { id: "deccross", groups: ["s-deccross"], kicker: "DECODER · 3 / 5", title: "Cross-attention", beats: [
+    { d: 4, cap: "Cross-attention takes its <strong>queries</strong> from the decoder…" },
+    { d: 5, cap: "…and its <strong>keys and values</strong> from the encoder memory. Here the output looks back at the source.", tex: "\\text{MultiHead}(Q{=}X_{\\text{dec}},\\,K{=}X_{\\text{enc}},\\,V{=}X_{\\text{enc}})" }],
+    pops: (B) => [B[0] + 0.6, B[1] + 0.4, B[1] + 0.9] },
+  { id: "decffn", groups: ["s-decffn", "s-decstack"], kicker: "DECODER · 4 / 5", title: "Feed-forward, × N", beats: [
+    { d: 4, cap: "A feed-forward network and a final Add &amp; Norm complete the layer." },
+    { d: 4, cap: "The decoder also stacks <strong>N = 6</strong> of these." }] },
+  { id: "head", groups: ["s-head"], kicker: "DECODER · 5 / 5", title: "Linear + softmax", beats: [
+    { d: 4, cap: "A linear layer projects each vector to <strong>vocabulary-sized logits</strong>." },
+    { d: 4.5, cap: "Softmax turns them into <strong>next-token probabilities</strong>.", tex: "P(y_t = w) = \\frac{\\exp(z_w)}{\\sum_{w'}\\exp(z_{w'})}" }],
+    pops: (B) => [B[1] + 0.5] },
+  { id: "outro", kicker: "THE LOOP", title: "Generate, append, repeat", beats: [
+    { d: 5, cap: "The chosen token is <strong>appended</strong> to the outputs and fed back in." },
+    { d: 5, cap: "The encoder runs once; the decoder repeats until it emits end-of-sequence." }],
+    pops: (B) => [B[0] + 3.6] },
+];
+
+function archVideo() {
+  const wrap = document.createElement("div");
+  wrap.id = "archwrap";
+  const svg = archSvg(true);
+  wrap.appendChild(svg);
+  document.body.insertBefore(wrap, document.getElementById("stage"));
+  const root = svg.querySelector('g[transform="translate(0 12)"]');
+  const owner = {};
+  ARCH.forEach((s, i) => (s.groups || []).forEach((g) => (owner[g] = i)));
+  const groups = Object.keys(owner).map((id) => { const n = document.getElementById(id); return [n, owner[id], [...n.querySelectorAll("path.flow,path.res,path.mem")]]; });
+  const pulse = document.getElementById("pulse"), halo = document.getElementById("halo");
+  const last = ARCH.length - 1;
+  const level = (k, i) => (i === last ? 1 : i === 0 ? 0.1 : k < i ? 0.45 : k === i ? 1 : 0.1);
+
+  // inline annotations, drawn in diagram coordinates
+  const lab = (x, y, s, color = C.blue) => el("text", { x, y, class: "qkv", style: `fill:${color};font-size:14px`, opacity: 0 }, root, s);
+  const encQKV = [lab(CE - 80 + 7, 618, "V"), lab(CE + 7, 618, "K"), lab(CE + 80 + 7, 618, "Q", C.ink)];
+  const decQ = el("circle", { cx: CD + 60, cy: 452, r: 15, fill: "none", stroke: C.blue, "stroke-width": 2.5, opacity: 0 }, root);
+  const decKV = [CD - 100, CD - 40].map((x) => el("circle", { cx: x, cy: 452, r: 15, fill: "none", stroke: C.blue, "stroke-width": 2.5, opacity: 0 }, root));
+  const mask = el("g", { opacity: 0 }, root);
+  const maskCells = [];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) maskCells.push([i, j, el("rect", { x: 964 + j * 14, y: 540 + i * 14, width: 12, height: 12, rx: 2, fill: j <= i ? C.blue : C.grey, opacity: j <= i ? 0.7 : 1 }, mask)]);
+  el("text", { x: 999, y: 627, "text-anchor": "middle", class: "sm", style: "font-size:12px" }, mask, "causal mask");
+  const probs = el("g", { opacity: 0 }, root);
+  const PW = [["mat", 0.62], ["floor", 0.14], ["sofa", 0.09], ["rug", 0.06]];
+  const pbars = PW.map(([w, p], k) => {
+    el("text", { x: 1416, y: 74 + k * 15, "text-anchor": "end", class: "sm", style: "font-size:11px" }, probs, w);
+    return [el("rect", { x: 1420, y: 65 + k * 15, width: 0, height: 10, rx: 2, fill: k ? C.attS : C.blue }, probs), p];
+  });
+  const loop = el("path", { d: `M1356 42H1492V812H${CD + 14}`, fill: "none", stroke: C.faint, "stroke-width": 1.75, "stroke-dasharray": "5 6", opacity: 0 }, root);
+  const chip = el("g", { opacity: 0 }, root);
+  el("rect", { x: -30, y: -14, width: 60, height: 28, rx: 8, fill: C.blue }, chip);
+  el("text", { x: 0, y: 6, "text-anchor": "middle", class: "lbl", style: "fill:#fff;font-size:15px" }, chip, "mat");
+  const sines = ["s-encpe", "s-decin"].map((id) => document.querySelector(`#${id} .sine`));
+  const sineD = (cx, ph) => { let d = ""; for (let k = 0; k <= 22; k++) { const x = cx - 11 + k; d += `${k ? "L" : "M"}${x} ${(692 - 9 * Math.sin((k / 22) * 2 * Math.PI + ph)).toFixed(2)}`; } return d; };
+
+  startVideo({ label: "UNDERSTANDING THE TRANSFORMER · ARCHITECTURE", scenes: ARCH, persistent: (t, idx, lt, s) => {
+    const p = ease(lt / 0.6);
+    groups.forEach(([n, k, paths]) => {
+      n.setAttribute("opacity", idx === 0 ? level(k, 0) : lerp(level(k, idx - 1), level(k, idx), p));
+      const d = k === idx ? at(lt, 0.15, 1.2) : 1;
+      paths.forEach((path) => drawIn(path, d));
+    });
+    // moving token along this step's track
+    const tr = document.getElementById("tr-" + s.id);
+    const hidePulse = () => { show(pulse, 0); show(halo, 0); };
+    if (CLEAN || !tr || lt < 0.8 || s.id === "outro") hidePulse();
+    else {
+      const L = tr.getTotalLength(), u = ((lt - 0.8) % 2.6) / 2.6, pt = tr.getPointAtLength(L * ease(u)), o = Math.min(1, u * 8, (1 - u) * 8);
+      for (const n of [pulse, halo]) { n.setAttribute("cx", pt.x); n.setAttribute("cy", pt.y); }
+      show(pulse, o); show(halo, 0.18 * o);
+    }
+    const B = s.B, on = (id) => s.id === id;
+    // Q, then K and V labels on the encoder split
+    encQKV.forEach((n, k) => show(n, on("encatt") ? at(lt, k === 2 ? B[0] + 0.6 : B[1] + 0.4 + k * 0.5, 0.3) : idx > ARCH.findIndex((x) => x.id === "encatt") ? 0.9 : 0));
+    // cross-attention sources
+    show(decQ, on("deccross") ? at(lt, B[0] + 0.6, 0.3) * (1 - at(lt, B[1] + 0.2, 0.3)) : 0);
+    decKV.forEach((n, k) => show(n, on("deccross") ? at(lt, B[1] + 0.4 + k * 0.5, 0.3) : 0));
+    // causal mask fills diagonal by diagonal
+    show(mask, on("decmask") ? at(lt, 0.4, 0.3) : on("deccross") ? 1 - at(lt, 0, 0.4) : 0);
+    maskCells.forEach(([i, j, r]) => { if (j > i) r.setAttribute("fill", on("decmask") && lt > B[0] + 0.7 + (j - i - 1) * 0.45 ? "#b9bcc4" : C.grey); });
+    // sinusoid phase drifts while positional encoding is discussed
+    sines[0].setAttribute("d", sineD(CE - 72, on("encpe") ? lt * 2.4 : 0));
+    sines[1].setAttribute("d", sineD(CD + 72, on("decin") ? lt * 2.4 : 0));
+    // probabilities grow beside softmax
+    show(probs, on("head") ? at(lt, B[1] + 0.3, 0.3) : on("outro") ? 1 : 0);
+    pbars.forEach(([r, pp], k) => r.setAttribute("width", 66 * pp * (on("head") ? at(lt, B[1] + 0.4 + k * 0.15, 0.8) : on("outro") ? 1 : 0)));
+    // outro: the chosen token travels back to the decoder input
+    if (on("outro")) {
+      show(loop, at(lt, 0.3, 0.4)); drawIn(loop, at(lt, 0.3, 1.0));
+      const u = at(lt, 0.9, 2.7), L = loop.getTotalLength(), pt = loop.getPointAtLength(L * u);
+      chip.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+      show(chip, CLEAN ? 0 : Math.min(at(lt, 0.8, 0.3), 1 - at(lt, B[1] + 1.2, 0.5)));
+    } else { show(loop, 0); show(chip, 0); }
+  } });
+}
+
+// ===================== video 2: the whole post =====================
+function visIntro(svg, B) {
+  const g = archInVisual(svg);
+  return (lt) => ORDER.forEach((id, k) => show(g[id], at(lt, 0.3 + k * 0.33, 0.45)));
+}
+function visRnn(svg, B) {
+  el("text", { x: 40, y: 60, class: "vtag" }, svg, "RNN · ONE STEP AT A TIME");
+  el("text", { x: 40, y: 470, class: "vtag" }, svg, "SELF-ATTENTION · ALL AT ONCE");
+  const cells = [], toks = [], arcs = [], sig = [];
+  TOK.forEach((t, i) => {
+    const x = 40 + i * 148;
+    cells.push(el("rect", { x, y: 100, width: 110, height: 86, rx: 14, fill: "#fff", stroke: C.soft, "stroke-width": 2 }, svg));
+    el("text", { x: x + 55, y: 151, "text-anchor": "middle", class: "vlbl mono" }, svg, `h${i + 1}`);
+    el("text", { x: x + 55, y: 250, "text-anchor": "middle", class: "vsm" }, svg, t);
+    arrow(svg, `M${x + 55} 228V190`, "grey");
+    if (i < 5) arrow(svg, `M${x + 112} 143H${x + 146}`);
+    sig.push(el("rect", { x: x + 25, y: 400, width: 60, height: 0, rx: 6, fill: C.blue, opacity: 0.75 }, svg));
+  });
+  const sigLab = el("text", { x: 40, y: 300, class: "vsm", opacity: 0 }, svg, "how much of “The” survives at each step");
+  const dot = el("circle", { r: 9, cy: 143, fill: C.blue, opacity: 0 }, svg);
+  for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+    const a = 95 + i * 148, b = 95 + j * 148, h = (20 + (j - i) * 30) * 1.3;
+    arcs.push(el("path", { d: `M${a} 700C${a} ${700 - h} ${b} ${700 - h} ${b} 700`, fill: "none", stroke: C.blue, "stroke-width": 2, opacity: 0.6 }, svg));
+  }
+  TOK.forEach((t, i) => {
+    const x = 40 + i * 148;
+    toks.push(el("rect", { x, y: 700, width: 110, height: 60, rx: 12, fill: "#fff", stroke: C.soft, "stroke-width": 2 }, svg));
+    el("text", { x: x + 55, y: 738, "text-anchor": "middle", class: "vlbl" }, svg, t);
+  });
+  return (lt) => {
+    const k = clamp((lt - 0.4) / 0.75, 0, 6);
+    cells.forEach((c, i) => { c.setAttribute("fill", i < k ? C.att : "#fff"); c.setAttribute("stroke", i < k ? C.attS : C.soft); });
+    dot.setAttribute("cx", 95 + Math.min(5, k) * 148);
+    show(dot, CLEAN ? 0 : lt > 0.4 && lt < B[1] ? 1 : 0);
+    show(sigLab, at(lt, B[1] + 0.1, 0.4));
+    sig.forEach((r, i) => { const h = 90 * Math.pow(0.55, i) * at(lt, B[1] + 0.4 + i * 0.4, 0.4); r.setAttribute("height", h); r.setAttribute("y", 400 - h); });
+    arcs.forEach((a, n) => drawIn(a, at(lt, B[2] + 0.4, 1.4)));
+    const lit = at(lt, B[2] + 1.6, 0.3) > 0.5;
+    toks.forEach((c) => { c.setAttribute("fill", lit ? C.att : "#fff"); c.setAttribute("stroke", lit ? C.attS : C.soft); });
+  };
+}
+function visEmb(svg, B) {
+  const VOC = ["a", "cat", "dog", "mat", "on", "sat", "the", "…"];
+  const color = (r, k) => heat(0.12 + 0.7 * (0.5 + 0.5 * Math.sin((r + 1) * 1.7 + k * 2.3)));
+  el("text", { x: 320, y: 80, class: "vtag" }, svg, "EMBEDDING TABLE W_E · |V| × 512");
+  el("text", { x: 700, y: 80, class: "vtag" }, svg, "X · n × 512");
+  const rowHL = VOC.map((w, r) => {
+    const y = 110 + r * 66;
+    el("text", { x: 304, y: y + 32, "text-anchor": "end", class: "vsm mono" }, svg, w);
+    for (let k = 0; k < 8; k++) el("rect", { x: 320 + k * 38, y, width: 34, height: 50, rx: 6, fill: r === 7 ? "#efefea" : color(r, k) }, svg);
+    return el("rect", { x: 314, y: y - 6, width: 310, height: 62, rx: 10, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, svg);
+  });
+  const ids = TOK.map((t) => VOC.indexOf(t.toLowerCase()));
+  const toks = TOK.map((t, i) => el("text", { x: 40, y: 140 + i * 80, class: "vlbl", opacity: 0 }, svg, t));
+  const links = TOK.map((t, i) => el("path", { d: `M${60 + t.length * 11} ${133 + i * 80}L${264} ${143 + ids[i] * 66}`, stroke: C.blue, "stroke-width": 2, fill: "none", opacity: 0 }, svg));
+  const copies = TOK.map((t, i) => {
+    const g = el("g", { opacity: 0 }, svg);
+    for (let k = 0; k < 8; k++) el("rect", { x: k * 26, y: 0, width: 24, height: 40, rx: 5, fill: color(ids[i], k) }, g);
+    return g;
+  });
+  const scale = el("text", { x: 700, y: 640, class: "vlbl mono", opacity: 0 }, svg, "× √512 ≈ 22.6");
+  const T0 = (i) => 0.5 + i * 1.15;
+  return (lt) => TOK.forEach((t, i) => {
+    const t0 = T0(i), p = at(lt, t0 + 0.45, 0.75);
+    show(toks[i], at(lt, t0 - 0.2, 0.3));
+    show(links[i], at(lt, t0, 0.2) * (1 - at(lt, t0 + 1.0, 0.3)) * 0.8);
+    show(rowHL[ids[i]], Math.max(...TOK.map((_, j) => (ids[j] === ids[i] ? at(lt, T0(j), 0.2) * (1 - at(lt, T0(j) + 1.0, 0.3)) : 0))));
+    const s = lerp(38 / 26, 1, p), x = lerp(320, 700, p), y = lerp(110 + ids[i] * 66, 110 + i * 80, p), sy = lerp(50 / 40, 1, p);
+    copies[i].setAttribute("transform", `translate(${x} ${y}) scale(${s} ${sy})`);
+    show(copies[i], at(lt, t0 + 0.35, 0.15));
+    show(scale, at(lt, B[1] + 2.3, 0.4));
+  });
+}
+function matrix(g, x, y, rows, cols, cw, ch, pitchX, pitchY, fill) {
+  return Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => el("rect", { x: x + j * pitchX, y: y + i * pitchY, width: cw, height: ch, rx: 4, fill: fill(i, j) }, g)));
+}
+function visQkv(svg, B) {
+  el("text", { x: 180, y: 290, "text-anchor": "middle", class: "vlbl", style: "font-size:30px" }, svg, "X");
+  TOK.forEach((t, i) => el("text", { x: 100, y: 330 + i * 34, "text-anchor": "end", class: "vsm" }, svg, t));
+  matrix(svg, 110, 310, 6, 4, 30, 30, 36, 34, (i, j) => heat(0.1 + 0.5 * val(i, j, 0)));
+  const outs = [["Q", 40, "query: what “sat” looks for"], ["K", 300, "key: what “sat” offers"], ["V", 560, "value: what “sat” passes on"]].map(([n, y, note], k) => {
+    const a = arrow(svg, `M260 412C380 412 400 ${y + 102} 520 ${y + 102}`, "blue", 2.5);
+    const lab = el("text", { x: 400, y: y + (k === 0 ? 150 : k === 1 ? 92 : 70), "text-anchor": "middle", class: "vsm mono", opacity: 0 }, svg, `×W`);
+    el("tspan", { dy: -8, style: "font-size:13px" }, lab, n);
+    const g = el("g", { opacity: 0 }, svg);
+    el("text", { x: 548, y: y + 20, class: "vlbl", style: "font-size:28px;fill:#2446c5" }, g, n);
+    matrix(g, 580, y, 6, 3, 30, 30, 36, 34, (i, j) => TINT[n](val(i, j, k + 1)));
+    const hl = el("rect", { x: 574, y: y + 2 * 34 - 4, width: 112, height: 38, rx: 7, fill: "none", stroke: C.ink, "stroke-width": 2.5, opacity: 0 }, svg);
+    const nt = el("text", { x: 700, y: y + 2 * 34 + 21, class: "vsm", opacity: 0 }, svg, note);
+    return { a, lab, g, hl, nt };
+  });
+  return (lt) => outs.forEach((o, k) => {
+    const t0 = B[0] + 0.6 + k * 1.2;
+    drawIn(o.a, at(lt, t0, 0.6)); show(o.lab, at(lt, t0 + 0.3, 0.3)); show(o.g, at(lt, t0 + 0.5, 0.4));
+    const t1 = B[1] + 0.4 + k * 1.3;
+    show(o.hl, at(lt, t1, 0.3)); show(o.nt, at(lt, t1 + 0.1, 0.3));
+  });
+}
+function scoreGrid(svg, x0, y0, cell) {
+  const rows = TOK.map((_, i) => el("g", {}, svg));
+  const cells = TOK.map((_, i) => TOK.map((_, j) => {
+    const r = el("rect", { x: x0 + j * cell, y: y0 + i * cell, width: cell - 4, height: cell - 4, rx: 8, fill: "#fff", stroke: C.line, "stroke-width": 1.5 }, rows[i]);
+    const t = el("text", { x: x0 + j * cell + (cell - 4) / 2, y: y0 + i * cell + cell / 2 + 4, "text-anchor": "middle", class: "mono", style: "font-size:16px;fill:#1b2133" }, rows[i], "");
+    return { r, t };
+  }));
+  return { rows, cells };
+}
+function visAttn(svg, B) {
+  const x0 = 300, y0 = 250, c = 74;
+  const qg = el("g", {}, svg), kg = el("g", {}, svg);
+  el("text", { x: 180, y: 238, "text-anchor": "middle", class: "vlbl", style: "fill:#2446c5" }, qg, "Q");
+  matrix(qg, 140, y0, 6, 3, 24, 70, 28, c, (i, j) => TINT.Q(val(i, j, 1)));
+  TOK.forEach((t, i) => el("text", { x: 290, y: y0 + i * c + 41, "text-anchor": "end", class: "vsm" }, qg, t));
+  el("text", { x: 290, y: 196, "text-anchor": "end", class: "vlbl", style: "fill:#2446c5" }, kg, "Kᵀ");
+  matrix(kg, x0, 146, 3, 6, 70, 24, c, 28, (i, j) => TINT.K(val(j, i, 2)));
+  TOK.forEach((t, j) => el("text", { x: x0 + j * c + 35, y: 134, "text-anchor": "middle", class: "vsm" }, kg, t));
+  const { rows, cells } = scoreGrid(svg, x0, y0, c);
+  const qHL = el("rect", { x: 135, width: 90, height: 72, rx: 6, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, svg);
+  const kHL = el("rect", { y: 142, width: 74, height: 88, rx: 6, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, svg);
+  const cHL = el("rect", { width: 74, height: 74, rx: 9, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, svg);
+  const rowHL = el("rect", { x: x0 - 4, width: 6 * c + 4, height: 74, rx: 10, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, svg);
+  const scale = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 770, y: 150, width: 140, height: 56, rx: 12, fill: "#fff", stroke: C.blue, "stroke-width": 2 }, scale);
+  el("text", { x: 840, y: 187, "text-anchor": "middle", class: "vlbl mono", style: "fill:#2446c5" }, scale, "÷ √64");
+  const sumH = el("text", { x: 820, y: 238, "text-anchor": "middle", class: "vtag", opacity: 0 }, svg, "Σ ROW");
+  const sums = TOK.map((_, i) => el("text", { x: 820, y: y0 + i * c + 41, "text-anchor": "middle", class: "vlbl mono", style: "font-size:19px", opacity: 0 }, svg, "1.00"));
+  // weighted sum for "sat"
+  const vg = el("g", { opacity: 0 }, svg);
+  el("text", { x: 860, y: 238, "text-anchor": "middle", class: "vlbl", style: "fill:#5d6270" }, vg, "V");
+  matrix(vg, 820, y0 + 23, 6, 3, 24, 24, 28, c, (j, k) => TINT.V(val(j, k, 3)));
+  TOK.forEach((t, j) => el("text", { x: 905, y: y0 + j * c + 41, class: "vsm", style: "font-size:13px" }, vg, t));
+  const lines = TOK.map((_, j) => el("path", { d: `M${x0 + 6 * c - 2} ${y0 + 2 * c + 35}C780 ${y0 + 2 * c + 35} 770 ${y0 + j * c + 35} 814 ${y0 + j * c + 35}`, fill: "none", stroke: C.blue, "stroke-width": 1 + 10 * ATT[2][j], "stroke-linecap": "round", opacity: 0 }, svg));
+  const wl = TOK.map((_, j) => el("text", { x: 812, y: y0 + j * c + 24, "text-anchor": "end", class: "mono", style: "font-size:13px;fill:#2446c5", opacity: 0 }, svg, `${ATT[2][j].toFixed(2)}×`));
+  const og = el("g", { opacity: 0 }, svg);
+  arrow(og, `M860 ${y0 + 5 * c + 52}V722`);
+  [0, 1, 2].forEach((k) => el("rect", { x: 820 + k * 28, y: 730, width: 24, height: 24, rx: 4, fill: TINT.V(TOK.reduce((a, _, j) => a + ATT[2][j] * val(j, k, 3), 0)), stroke: C.blue, "stroke-width": 2 }, og));
+  el("text", { x: 808, y: 748, "text-anchor": "end", class: "vsm" }, og, "output for “sat”");
+  const zl = el("text", { x: 520, y: 760, "text-anchor": "middle", class: "vlbl mono", opacity: 0 }, svg, "Z = A · V   (n × d_v)");
+  const fill = (k) => B[0] + 0.5 + k * 0.1;
+  return (lt) => {
+    const k = Math.floor((lt - B[0] - 0.5) / 0.1), i = Math.floor(k / 6), j = k % 6, sweeping = k >= 0 && k < 36 && lt < B[1];
+    qHL.setAttribute("y", y0 + clamp(i, 0, 5) * c - 1); kHL.setAttribute("x", x0 + clamp(j, 0, 5) * c - 2);
+    cHL.setAttribute("x", x0 + clamp(j, 0, 5) * c - 2); cHL.setAttribute("y", y0 + clamp(i, 0, 5) * c - 2);
+    [qHL, kHL, cHL].forEach((n) => show(n, sweeping ? 1 : 0));
+    const sp = at(lt, B[1] + 0.5, 1.1);
+    show(scale, at(lt, B[1] + 0.2, 0.3) * (1 - at(lt, B[2], 0.3)));
+    show(sumH, at(lt, B[2] + 0.3, 0.3) * (1 - at(lt, B[3], 0.3)));
+    const focus = at(lt, B[3] + 0.2, 0.5) * (1 - at(lt, B[4], 0.5));
+    cells.forEach((row, a) => row.forEach((cell, b) => {
+      const n = a * 6 + b;
+      if (lt < fill(n)) { cell.t.textContent = ""; return; }
+      const sm = at(lt, B[2] + 0.4 + a * 0.85, 0.5);
+      const v = sm > 0 ? lerp(LOGIT[a][b], ATT[a][b], sm) : lerp(RAW[a][b], LOGIT[a][b], sp);
+      cell.t.textContent = sm > 0.5 ? ATT[a][b].toFixed(2) : fmt(v, sp > 0.5 ? 2 : 1);
+      cell.r.setAttribute("fill", sm > 0 ? heat(ATT[a][b] * 1.9 * sm) : "#fff");
+      cell.t.style.fill = sm > 0.5 && ATT[a][b] > 0.3 ? "#fff" : C.ink;
+    }));
+    rows.forEach((g, a) => show(g, a === 2 ? 1 : 1 - 0.78 * focus));
+    sums.forEach((s, a) => show(s, at(lt, B[2] + 0.75 + a * 0.85, 0.3) * (1 - at(lt, B[3], 0.3))));
+    const r = Math.floor((lt - B[2] - 0.4) / 0.85);
+    rowHL.setAttribute("y", y0 + clamp(r, 0, 5) * c - 2);
+    show(rowHL, lt > B[2] + 0.4 && r < 6 && lt < B[3] ? 1 : 0);
+    [qg, kg].forEach((g) => show(g, 1 - 0.85 * at(lt, B[3] + 0.1, 0.5)));
+    show(vg, at(lt, B[3] + 0.4, 0.4));
+    lines.forEach((l, j) => { drawIn(l, at(lt, B[3] + 0.9 + j * 0.25, 0.5)); show(l, 0.8 * at(lt, B[3] + 0.9, 0.1) * (1 - at(lt, B[4], 0.5))); show(wl[j], at(lt, B[3] + 1.2 + j * 0.25, 0.3) * (1 - at(lt, B[4], 0.5))); });
+    show(og, at(lt, B[3] + 2.7, 0.4));
+    show(zl, at(lt, B[4] + 0.5, 0.4));
+  };
+}
+function visMask(svg, B) {
+  const x0 = 240, y0 = 170, c = 86;
+  TOK.forEach((t, k) => {
+    el("text", { x: x0 - 16, y: y0 + k * c + 47, "text-anchor": "end", class: "vsm" }, svg, t);
+    el("text", { x: x0 + k * c + 41, y: y0 - 16, "text-anchor": "middle", class: "vsm" }, svg, t);
+  });
+  el("text", { x: x0 + 3 * c, y: 110, "text-anchor": "middle", class: "vtag" }, svg, "KEY (CAN BE SEEN)");
+  el("text", { x: 70, y: y0 + 3 * c, "text-anchor": "middle", class: "vtag", transform: `rotate(-90 70 ${y0 + 3 * c})` }, svg, "QUERY (SEEING)");
+  const { cells } = scoreGrid(svg, x0, y0, c);
+  el("text", { x: 790, y: y0 - 16, "text-anchor": "middle", class: "vtag" }, svg, "Σ ROW");
+  const sums = TOK.map((_, i) => el("text", { x: 790, y: y0 + i * c + 49, "text-anchor": "middle", class: "vlbl mono", style: "font-size:19px" }, svg, ""));
+  return (lt) => {
+    const z = at(lt, B[1] + 0.4, 0.4), rn = (i) => at(lt, B[2] + 0.3 + i * 0.45, 0.5);
+    cells.forEach((row, i) => row.forEach((cell, j) => {
+      const masked = j > i && lt > B[0] + 0.7 + (j - i - 1) * 0.45;
+      if (masked) {
+        cell.r.setAttribute("fill", "#dcdcd6");
+        cell.t.textContent = z > 0.5 ? "0" : "−∞";
+        cell.t.style.fill = C.faint;
+      } else {
+        const w = j > i ? ATT[i][j] : lerp(ATT[i][j], MASKED[i][j], rn(i));
+        cell.r.setAttribute("fill", heat(w * 1.9));
+        cell.t.textContent = w.toFixed(2);
+        cell.t.style.fill = w > 0.3 ? "#fff" : C.ink;
+      }
+    }));
+    sums.forEach((s, i) => {
+      const before = ATT[i].slice(0, i + 1).reduce((a, b) => a + b);
+      const v = lt < B[1] + 0.4 ? 1 : lerp(before, 1, rn(i));
+      s.textContent = v.toFixed(2);
+      s.style.fill = v < 0.995 ? C.blue : C.ink;
+    });
+  };
+}
+const HEADS = [(i, j) => (i === j ? 1 : 0.05), (i, j) => (j === Math.max(0, i - 1) ? 1 : 0.05), (i, j) => (j === 0 ? 0.9 : 0.1), () => 0.3, (i, j) => (j === Math.min(5, i + 1) ? 1 : 0.05), (i, j) => (j === 5 ? 0.85 : 0.12), (i, j) => ATT[i][j] * 2.2, (i, j) => (Math.abs(i - j) <= 1 ? 0.6 : 0.05)];
+function visMha(svg, B) {
+  const lab = el("text", { x: 465, y: 70, "text-anchor": "middle", class: "vtag" }, svg, "ONE 512-WIDE REPRESENTATION");
+  const segs = HEADS.map((_, k) => {
+    const g = el("g", {}, svg);
+    el("rect", { x: 0, y: 0, width: 86, height: 50, rx: 8, fill: k % 2 ? C.att : "#d5ddfa", stroke: C.attS, "stroke-width": 1.5 }, g);
+    el("text", { x: 43, y: 32, "text-anchor": "middle", class: "vlbl mono", style: "font-size:18px" }, g, `h${k + 1}`);
+    return g;
+  });
+  const sz = HEADS.map((_, k) => el("text", { x: 0, y: 182, "text-anchor": "middle", class: "vsm mono", opacity: 0 }, svg, "64"));
+  const maps = HEADS.map((f, k) => {
+    const g = el("g", { opacity: 0 }, svg);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) el("rect", { x: 44 + k * 108 + j * 14.5, y: 220 + i * 14.5, width: 13, height: 13, rx: 2, fill: heat(f(i, j)) }, g);
+    return g;
+  });
+  const tail = el("g", { opacity: 0 }, svg);
+  el("text", { x: 465, y: 455, "text-anchor": "middle", class: "vtag" }, tail, "CONCAT · 8 × 64 = 512");
+  const a1 = arrow(tail, "M465 540V585");
+  pill(tail, 335, 592, 260, 54, "× Wᴼ", "plain");
+  const a2 = arrow(tail, "M465 652V694");
+  const out = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 105, y: 702, width: 720, height: 50, rx: 10, fill: C.blue, opacity: 0.85 }, out);
+  el("text", { x: 465, y: 734, "text-anchor": "middle", class: "vlbl", style: "fill:#fff" }, out, "MultiHead(X) · 512");
+  return (lt) => {
+    const sp = at(lt, B[0] + 1.6, 1.0), mg = at(lt, B[2] + 0.2, 1.2);
+    lab.textContent = sp > 0.5 ? "8 HEADS × 64 DIMENSIONS" : "ONE 512-WIDE REPRESENTATION";
+    segs.forEach((g, k) => {
+      const xs = lerp(105 + k * 90, 42 + k * 108, sp), x = lerp(xs, 105 + k * 90, mg), y = lerp(100, 470, mg);
+      g.setAttribute("transform", `translate(${x} ${y})`);
+      sz[k].setAttribute("x", xs + 43); show(sz[k], sp * (1 - mg));
+      show(maps[k], at(lt, B[1] + 0.3 + k * 0.45, 0.35) * (1 - 0.6 * mg));
+    });
+    show(tail, at(lt, B[2] + 1.3, 0.4));
+    show(out, at(lt, B[2] + 2.2, 0.4));
+  };
+}
+function visFfn(svg, B) {
+  const ny = (n, k, gap) => 400 + (k - (n - 1) / 2) * gap;
+  const IN = 6, HID = 14, neg = new Set([1, 4, 5, 9, 12]);
+  const edges1 = [], edges2 = [];
+  for (let h = 0; h < HID; h++) for (let i = 0; i < IN; i++) edges1.push([h, el("line", { x1: 150, y1: ny(IN, i, 60), x2: 465, y2: ny(HID, h, 44), stroke: C.blue, "stroke-width": 1, opacity: 0 }, svg)]);
+  for (let h = 0; h < HID; h++) for (let o = 0; o < IN; o++) edges2.push([h, el("line", { x1: 465, y1: ny(HID, h, 44), x2: 780, y2: ny(IN, o, 60), stroke: C.blue, "stroke-width": 1, opacity: 0 }, svg)]);
+  const col = (n, x, gap, fill) => Array.from({ length: n }, (_, k) => el("circle", { cx: x, cy: ny(n, k, gap), r: 12, fill, stroke: "#fff", "stroke-width": 2, opacity: 0 }, svg));
+  const ins = col(IN, 150, 60, C.attS), hid = col(HID, 465, 44, C.ffnS), outs = col(IN, 780, 60, C.attS);
+  const l1 = el("text", { x: 150, y: 640, "text-anchor": "middle", class: "vlbl mono", opacity: 0 }, svg, "512");
+  const l2 = el("text", { x: 465, y: 740, "text-anchor": "middle", class: "vlbl mono", opacity: 0 }, svg, "2048");
+  const l3 = el("text", { x: 780, y: 640, "text-anchor": "middle", class: "vlbl mono", opacity: 0 }, svg, "512");
+  const relu = el("text", { x: 465, y: 60, "text-anchor": "middle", class: "vsm", opacity: 0 }, svg, "ReLU sets negative activations to 0");
+  el("text", { x: 465, y: 790, "text-anchor": "middle", class: "vsm" }, svg, "one token shown · every position uses the same weights");
+  return (lt) => {
+    ins.forEach((n, k) => show(n, at(lt, B[0] + 0.4 + k * 0.15, 0.3))); show(l1, at(lt, B[0] + 1.3, 0.3));
+    edges1.forEach(([h, e]) => show(e, 0.16 * at(lt, B[1] + 0.1 + h * 0.06, 0.4) * (neg.has(h) ? 1 - 0.8 * at(lt, B[1] + 2.4, 0.4) : 1)));
+    const rl = at(lt, B[1] + 2.4, 0.4);
+    hid.forEach((n, h) => { show(n, at(lt, B[1] + 0.3 + h * 0.06, 0.3)); n.setAttribute("fill", neg.has(h) && rl > 0.5 ? C.grey : C.ffnS); });
+    show(l2, at(lt, B[1] + 1.0, 0.3)); show(relu, rl);
+    edges2.forEach(([h, e]) => show(e, neg.has(h) ? 0 : 0.18 * at(lt, B[2] + 0.1 + h * 0.05, 0.4)));
+    outs.forEach((n, k) => show(n, at(lt, B[2] + 0.8 + k * 0.1, 0.3))); show(l3, at(lt, B[2] + 1.3, 0.3));
+  };
+}
+function lane(svg, y, seq, label) {
+  const g = el("g", { opacity: 0 }, svg), parts = [];
+  el("text", { x: 40, y: y - 70, class: "vtag" }, g, label);
+  el("text", { x: 52, y: y + 9, "text-anchor": "middle", class: "vlbl mono", style: "font-size:28px" }, g, "x");
+  let x = 130, plusX = 0;
+  seq.forEach((s) => {
+    const w = s === "+" ? 56 : 190, part = el("g", {}, g);
+    arrow(part, `M${x - 58} ${y}H${x - 4}`);
+    if (s === "+") {
+      el("circle", { cx: x + 28, cy: y, r: 28, fill: "#fff", stroke: C.ink, "stroke-width": 2 }, part);
+      el("path", { d: `M${x + 16} ${y}H${x + 40}M${x + 28} ${y - 12}V${y + 12}`, stroke: C.ink, "stroke-width": 2.5, "stroke-linecap": "round" }, part);
+      plusX = x + 28;
+    } else pill(part, x, y - 36, w, 72, s, s === "Sublayer" ? "att" : "plain");
+    parts.push([s, part]);
+    x += w + 62;
+  });
+  const res = arrow(g, `M92 ${y}V${y + 90}H${plusX}V${y + 32}`, "grey");
+  return { g, parts, res };
+}
+function visNorm(svg, B) {
+  const post = lane(svg, 150, ["Sublayer", "+", "LayerNorm"], "POST-LN · THE ORIGINAL PAPER");
+  const pre = lane(svg, 690, ["LayerNorm", "Sublayer", "+"], "PRE-LN · MOST MODERN MODELS");
+  const dot = el("circle", { r: 8, fill: C.blue, opacity: 0 }, svg);
+  const V = [2.2, -0.4, 1.6, 3.1, 0.2, 1.9, -1.0, 2.6], mu = V.reduce((a, b) => a + b) / 8, sd = Math.sqrt(V.reduce((a, b) => a + (b - mu) ** 2, 0) / 8);
+  const bars = el("g", { opacity: 0 }, svg);
+  el("text", { x: 150, y: 318, class: "vsm" }, bars, "one token’s vector, before and after LayerNorm");
+  el("line", { x1: 140, x2: 800, y1: 450, y2: 450, stroke: C.soft, "stroke-width": 1.5 }, bars);
+  const rects = V.map((v, k) => el("rect", { x: 160 + k * 78, width: 54, rx: 5, fill: C.attS }, bars));
+  const meanL = el("line", { x1: 140, x2: 800, stroke: C.blue, "stroke-width": 2, "stroke-dasharray": "6 6" }, bars);
+  const stat = el("text", { x: 150, y: 540, class: "vsm mono" }, bars, "");
+  return (lt) => {
+    show(post.g, at(lt, B[0] + 0.2, 0.4));
+    post.parts.forEach(([s, p], k) => show(p, s === "LayerNorm" ? at(lt, B[1] + 0.2, 0.4) : at(lt, B[0] + 0.3 + k * 0.5, 0.3)));
+    drawIn(post.res, at(lt, B[0] + 1.6, 1.2));
+    const u = (lt - B[0] - 1.6) / 1.2;
+    if (!CLEAN && u > 0 && u < 1) { const pt = post.res.getPointAtLength(post.res.__L * ease(u)); dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y); show(dot, 1); } else show(dot, 0);
+    show(bars, at(lt, B[1] + 0.4, 0.4));
+    const p = at(lt, B[1] + 1.4, 1.4);
+    rects.forEach((r, k) => { const v = lerp(V[k], (V[k] - mu) / sd, p), h = Math.abs(v) * 36; r.setAttribute("height", Math.max(1, h)); r.setAttribute("y", v >= 0 ? 450 - h : 450); });
+    meanL.setAttribute("y1", 450 - lerp(mu, 0, p) * 36); meanL.setAttribute("y2", 450 - lerp(mu, 0, p) * 36);
+    stat.textContent = p > 0.95 ? "μ = 0, σ = 1" : `μ = ${lerp(mu, 0, p).toFixed(2)}`;
+    show(pre.g, at(lt, B[2] + 0.2, 0.4));
+    pre.parts.forEach(([s, pp], k) => show(pp, at(lt, B[2] + 0.3 + k * 0.4, 0.3)));
+    drawIn(pre.res, at(lt, B[2] + 1.3, 0.9));
+  };
+}
+function visPe(svg, B) {
+  const words = ["the", "cat", "sat"], cols = [C.blue, C.ffnS, "#9aa1b3"];
+  el("text", { x: 40, y: 50, class: "vtag" }, svg, "ATTENTION WITHOUT POSITIONS");
+  const tk = words.map((w, k) => { const g = el("g", {}, svg); pill(g, 0, 0, 150, 50, w, "plain"); return g; });
+  pill(svg, 60, 150, 650, 50, "self-attention", "att");
+  const ot = words.map((w, k) => { const g = el("g", {}, svg); el("rect", { x: 0, y: 0, width: 150, height: 44, rx: 10, fill: cols[k], opacity: 0.8 }, g); el("text", { x: 75, y: 29, "text-anchor": "middle", class: "vlbl", style: "fill:#fff;font-size:18px" }, g, `out(${w})`); return g; });
+  const note = el("text", { x: 40, y: 330, class: "vsm", opacity: 0 }, svg, "shuffle the input and the outputs just shuffle with it: order is invisible");
+  const waveG = el("g", { opacity: 0 }, svg);
+  el("text", { x: 40, y: 400, class: "vtag" }, waveG, "ADD A POSITION SIGNAL · ONE SINUSOID PER DIMENSION");
+  const waves = [0, 1, 2, 3].map((i) => {
+    const y0 = 470 + i * 92, lam = 70 * Math.pow(2.3, i);
+    let d = "";
+    for (let x = 0; x <= 800; x += 4) d += `${x ? "L" : "M"}${80 + x} ${(y0 - 32 * Math.sin((2 * Math.PI * x) / lam)).toFixed(1)}`;
+    el("line", { x1: 80, x2: 880, y1: y0, y2: y0, stroke: C.grey, "stroke-width": 1.5 }, waveG);
+    el("text", { x: 64, y: y0 + 6, "text-anchor": "end", class: "vsm mono" }, waveG, `d${i}`);
+    return { p: el("path", { d, fill: "none", stroke: i % 2 ? C.ffnS : C.blue, "stroke-width": 3, "stroke-linecap": "round" }, waveG), y0, lam };
+  });
+  const scan = el("line", { y1: 425, y2: 800, stroke: C.ink, "stroke-width": 2, "stroke-dasharray": "6 6", opacity: 0 }, svg);
+  const dots = waves.map(() => el("circle", { r: 8, fill: C.ink, stroke: "#fff", "stroke-width": 3, opacity: 0 }, svg));
+  const posT = el("text", { y: 418, "text-anchor": "middle", class: "vsm mono", opacity: 0 }, svg, "");
+  const X = [60, 260, 460];
+  return (lt) => {
+    const sw = at(lt, B[0] + 1.6, 1.0), perm = [1, 2, 0]; // the,cat,sat → sat,the,cat
+    tk.forEach((g, k) => g.setAttribute("transform", `translate(${lerp(X[k], X[perm[k]], sw)} 70)`));
+    ot.forEach((g, k) => g.setAttribute("transform", `translate(${lerp(X[k], X[perm[k]], sw)} 250)`));
+    show(note, at(lt, B[0] + 2.6, 0.4));
+    show(waveG, at(lt, B[1] + 0.1, 0.4));
+    waves.forEach((w, i) => drawIn(w.p, at(lt, B[1] + 0.4 + i * 0.5, 1.6)));
+    const q = at(lt, B[2] + 0.2, 0.4), xx = 80 + lerp(60, 740, at(lt, B[2] + 0.3, 3.4));
+    [scan, posT].forEach((n) => show(n, q));
+    scan.setAttribute("x1", xx); scan.setAttribute("x2", xx); posT.setAttribute("x", xx);
+    posT.textContent = `pos ${Math.round((xx - 80) / 25)}`;
+    waves.forEach((w, i) => { dots[i].setAttribute("cx", xx); dots[i].setAttribute("cy", w.y0 - 32 * Math.sin((2 * Math.PI * (xx - 80)) / w.lam)); show(dots[i], q); });
+  };
+}
+function visFull(svg, B) {
+  const g = archInVisual(svg);
+  const sets = [["s-inputs", "s-encpe", "s-encatt", "s-encan1", "s-encffn", "s-encstack"], ["s-memory", "s-decin", "s-decmask", "s-deccross", "s-decffn", "s-decstack"], ["s-head"]];
+  return (lt) => sets.forEach((ids, k) => ids.forEach((id, n) => show(g[id], 0.15 + 0.85 * at(lt, B[k] + 0.2 + n * 0.2, 0.4))));
+}
+function visTrain(svg, B) {
+  el("text", { x: 40, y: 50, class: "vtag" }, svg, "“THE CAT SAT ON THE ___” · NEXT-TOKEN DISTRIBUTION");
+  const words = ["mat", "floor", "sofa", "rug", "bed", "roof"], P = [0.62, 0.12, 0.09, 0.08, 0.05, 0.04], eps = 0.1;
+  const Q = words.map((_, i) => (i === 0 ? 1 - eps : eps / (words.length - 1)));
+  const rowsP = [], rowsQ = [], vals = [];
+  words.forEach((w, i) => {
+    const y = 110 + i * 92;
+    el("text", { x: 150, y: y + 32, "text-anchor": "end", class: "vlbl" }, svg, w);
+    rowsP.push(el("rect", { x: 170, y, width: 0, height: 22, rx: 5, fill: i === 0 ? C.blue : C.attS }, svg));
+    rowsQ.push(el("rect", { x: 170, y: y + 28, width: 0, height: 22, rx: 5, fill: C.ffnS }, svg));
+    vals.push(el("text", { y: y + 18, class: "vsm mono", style: "font-size:15px" }, svg, ""));
+  });
+  el("rect", { x: 170, y: 670, width: 26, height: 16, rx: 4, fill: C.attS }, svg); el("text", { x: 206, y: 684, class: "vsm" }, svg, "model prediction P");
+  el("rect", { x: 450, y: 670, width: 26, height: 16, rx: 4, fill: C.ffnS }, svg); el("text", { x: 486, y: 684, class: "vsm" }, svg, "training target q");
+  const hl = el("rect", { x: 160, y: 102, width: 720, height: 64, rx: 10, fill: "none", stroke: C.blue, "stroke-width": 2.5, opacity: 0 }, svg);
+  const loss = el("text", { x: 170, y: 760, class: "vlbl mono", style: "font-size:24px" }, svg, "");
+  return (lt) => {
+    rowsP.forEach((r, i) => { const w = 640 * P[i] * at(lt, B[0] + 0.4 + i * 0.25, 0.8); r.setAttribute("width", w); vals[i].setAttribute("x", 180 + w); vals[i].textContent = w > 1 ? P[i].toFixed(2) : ""; });
+    show(hl, at(lt, B[1] + 0.2, 0.3) * (1 - at(lt, B[2], 0.3)));
+    const s = at(lt, B[2] + 0.8, 1.2);
+    rowsQ.forEach((r, i) => r.setAttribute("width", 640 * lerp(i === 0 ? 1 : 0, Q[i], s) * at(lt, B[1] + 0.6, 0.6)));
+    loss.textContent = lt < B[1] + 1.2 ? "" : lt < B[2] + 0.8 ? "loss = −log P(mat) = −log 0.62 ≈ 0.48" : "smoothed target: 0.90 on “mat”, 0.02 on each other word";
+  };
+}
+function visCost(svg, B) {
+  el("text", { x: 40, y: 50, class: "vtag" }, svg, "ATTENTION SCORES PER HEAD, PER LAYER");
+  const N = 24, size = 600 / N, cells = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) cells.push([i, j, el("rect", { x: 40 + j * size, y: 90 + i * size, width: size - 2, height: size - 2, rx: 2, fill: C.attS, opacity: 0 }, svg)]);
+  const lab = el("text", { x: 690, y: 200, class: "vlbl mono", style: "font-size:32px" }, svg, "");
+  const lab2 = el("text", { x: 690, y: 246, class: "vsm" }, svg, "");
+  const ratio = el("text", { x: 690, y: 320, class: "vlbl", style: "fill:#2446c5", opacity: 0 }, svg, "2× tokens → 4× scores");
+  const big = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 40, y: 720, width: 850, height: 76, rx: 14, fill: "#fff", stroke: C.blue, "stroke-width": 2 }, big);
+  el("text", { x: 70, y: 768, class: "vlbl" }, big, "n = 100,000 tokens → 10¹⁰ scores ≈ 18 GB in FP16");
+  return (lt) => {
+    const n = Math.round(lt < B[1] ? lerp(2, 12, at(lt, B[0] + 0.4, 3.6)) : lerp(12, 24, at(lt, B[1] + 0.3, 1.6)));
+    cells.forEach(([i, j, c]) => { show(c, i < n && j < n ? 0.85 : 0); c.setAttribute("fill", lt > B[1] && (i >= 12 || j >= 12) ? C.blue : C.attS); });
+    lab.textContent = `n = ${n}`; lab2.textContent = `${n * n} scores`;
+    show(ratio, at(lt, B[1] + 1.9, 0.4));
+    show(big, at(lt, B[2] + 0.3, 0.5));
+  };
+}
+function visLlm(svg, B) {
+  const cards = [["Encoder-only", "BERT, RoBERTa", "bidirectional attention · understanding tasks", ["full"]], ["Decoder-only", "GPT, LLaMA, Mistral", "causal attention · generation, now dominant", ["causal"]], ["Encoder–decoder", "T5, BART", "both · translation, summarization", ["full", "causal"]]];
+  const gs = cards.map(([name, ex, use, masks], k) => {
+    const g = el("g", { opacity: 0 }, svg), y = 40 + k * 255;
+    el("rect", { x: 20, y, width: 890, height: 225, rx: 18, fill: k === 1 ? C.att : "#fff", stroke: k === 1 ? C.attS : C.line, "stroke-width": 2 }, g);
+    const c = masks.length > 1 ? 17 : 30;
+    masks.forEach((m, mi) => { for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const on = m === "full" || j <= i; el("rect", { x: 60 + mi * 95 + j * c, y: y + 38 + (masks.length > 1 ? 32 : 0) + i * c, width: c - 4, height: c - 4, rx: 3, fill: on ? C.blue : C.grey, opacity: on ? 0.75 : 1 }, g); } });
+    el("text", { x: 260, y: y + 82, class: "vlbl", style: "font-size:34px" }, g, name);
+    el("text", { x: 260, y: y + 124, class: "vsm", style: "font-size:22px" }, g, ex);
+    el("text", { x: 260, y: y + 172, class: "vsm" }, g, use);
+    return g;
+  });
+  return (lt) => gs.forEach((g, i) => { show(g, at(lt, B[i] + 0.2, 0.5)); g.setAttribute("transform", `translate(${(1 - at(lt, B[i] + 0.2, 0.5)) * 30} 0)`); });
+}
+function visEnd(svg, B) {
+  const items = ["Self-attention: O(1) sequential steps, full parallelism", "Multi-head attention: many relation types at once", "Positional encodings restore word order", "Residuals + LayerNorm make deep stacks trainable", "Scalability is what unlocked modern LLMs"];
+  const gs = items.map((s, i) => {
+    const g = el("g", { opacity: 0 }, svg), y = 60 + i * 140;
+    el("circle", { cx: 70, cy: y + 40, r: 34, fill: C.att, stroke: C.attS, "stroke-width": 2 }, g);
+    el("text", { x: 70, y: y + 51, "text-anchor": "middle", class: "vlbl", style: "font-size:30px;fill:#2446c5" }, g, String(i + 1));
+    el("text", { x: 128, y: y + 50, class: "vlbl", style: "font-size:27px" }, g, s);
+    return g;
+  });
+  return (lt) => gs.forEach((g, i) => show(g, at(lt, 0.6 + i * 1.6, 0.5)));
+}
+
+const POST = [
+  { kicker: "VIDEO SUMMARY", title: "Understanding the Transformer", beats: [{ d: 6.5, cap: "From math to code: every idea in the post, <strong>built up one step at a time</strong>." }], vis: visIntro },
+  { kicker: "01 · THE PROBLEM WITH RECURRENCE", title: "Recurrence is a bottleneck", vis: visRnn, beats: [
+    { d: 5, cap: "An RNN reads <strong>one token at a time</strong>; each hidden state waits for the previous one.", tex: "h_t = f(W_h h_{t-1} + W_x x_t + b)" },
+    { d: 4.5, cap: "That is O(n) sequential steps, and early information <strong>fades</strong> along the way." },
+    { d: 5, cap: "Self-attention links <strong>every pair of tokens directly</strong>, all in one parallel step." }],
+    pops: (B) => [0, 1, 2, 3, 4, 5].map((i) => 0.4 + i * 0.75).concat([B[2] + 1.6]) },
+  { kicker: "02 · EMBEDDINGS", title: "Tokens become vectors", vis: visEmb, beats: [
+    { d: 4.8, cap: "Each token picks out <strong>one row</strong> of a learned table W<sub>E</sub>." },
+    { d: 5.2, cap: "Both “the” tokens share a row. Each vector is then <strong>scaled by √d<sub>model</sub></strong>.", tex: "\\mathbf{e}_i = W_E[x_i]\\cdot\\sqrt{d_{\\text{model}}}" }],
+    pops: () => [0, 1, 2, 3, 4, 5].map((i) => 0.5 + i * 1.15 + 0.45) },
+  { kicker: "03 · SELF-ATTENTION", title: "Queries, keys, values", vis: visQkv, beats: [
+    { d: 5, cap: "Three learned matrices project the same input X into <strong>Q</strong>, <strong>K</strong> and <strong>V</strong>.", tex: "Q = XW^Q,\\; K = XW^K,\\; V = XW^V" },
+    { d: 5, cap: "For every token: what it <strong>looks for</strong>, what it <strong>offers</strong>, and what it <strong>passes on</strong>." }],
+    pops: (B) => [0, 1, 2].map((k) => B[0] + 1.1 + k * 1.2).concat([0, 1, 2].map((k) => B[1] + 0.4 + k * 1.3)) },
+  { kicker: "04 · SCALED DOT-PRODUCT ATTENTION", title: "Who attends to whom", vis: visAttn, beats: [
+    { d: 5, cap: "Each query row is dotted with every key column: <strong>QK<sup>⊤</sup></strong> is an n × n grid of scores." },
+    { d: 4, cap: "Divide by <strong>√d<sub>k</sub></strong> so the scores keep unit variance and softmax doesn’t saturate." },
+    { d: 6, cap: "Softmax runs <strong>row by row</strong>, turning scores into weights that sum to 1." },
+    { d: 5.5, cap: "Each output is a <strong>weighted sum of the value vectors</strong>, here for “sat”." },
+    { d: 4.5, cap: "All rows at once: one matrix product.", tex: "\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V" }],
+    pops: (B) => [0, 1, 2, 3, 4, 5].map((i) => B[2] + 0.4 + i * 0.85).concat([B[3] + 2.7]) },
+  { kicker: "05 · MASKING", title: "No peeking ahead", vis: visMask, beats: [
+    { d: 4.5, cap: "In the decoder, a causal mask adds <strong>−∞</strong> to every score above the diagonal." },
+    { d: 4, cap: "exp(−∞) = 0, so after softmax those weights <strong>vanish</strong>…" },
+    { d: 4.5, cap: "…and each row re-normalizes over the tokens it is allowed to see.", tex: "M_{ij} = \\begin{cases} 0 & i \\ge j \\\\ -\\infty & i < j \\end{cases}" }],
+    pops: (B) => [0, 1, 2, 3, 4].map((k) => B[0] + 0.7 + k * 0.45) },
+  { kicker: "06 · MULTI-HEAD ATTENTION", title: "Eight views at once", vis: visMha, beats: [
+    { d: 4.5, cap: "Instead of one 512-wide attention, split it into <strong>h = 8 heads</strong> of 64 dimensions." },
+    { d: 5, cap: "Each head attends in its own subspace and learns <strong>its own pattern</strong>." },
+    { d: 5, cap: "The heads are concatenated back to 512 and mixed by <strong>W<sup>O</sup></strong>.", tex: "\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)\\,W^O" }],
+    pops: (B) => HEADS.map((_, k) => B[1] + 0.3 + k * 0.45) },
+  { kicker: "07 · FEED-FORWARD NETWORK", title: "A per-token MLP", vis: visFfn, beats: [
+    { d: 3.5, cap: "Next, every position goes through the <strong>same two-layer network</strong>." },
+    { d: 4.5, cap: "It expands to <strong>2048</strong> units, and ReLU zeroes the negative ones…" },
+    { d: 4, cap: "…then projects back to 512. Modern models often use GELU or SwiGLU.", tex: "\\text{FFN}(x)=\\text{ReLU}(xW_1+b_1)\\,W_2+b_2" }] },
+  { kicker: "08 · RESIDUALS &amp; LAYER NORM", title: "Highways for gradients", vis: visNorm, beats: [
+    { d: 4.5, cap: "Every sublayer has a <strong>residual path</strong>: its input is added straight to its output." },
+    { d: 5, cap: "LayerNorm rescales each vector to <strong>zero mean, unit variance</strong>.", tex: "\\gamma \\odot \\frac{x-\\mu}{\\sqrt{\\sigma^2+\\epsilon}} + \\beta" },
+    { d: 4.5, cap: "The paper normalizes after the sum; most modern models <strong>normalize first</strong>." }] },
+  { kicker: "09 · POSITIONAL ENCODING", title: "Putting order back", vis: visPe, beats: [
+    { d: 4.5, cap: "Attention ignores order: <strong>shuffle the words</strong> and the outputs just shuffle with them." },
+    { d: 4.5, cap: "So we add sinusoids whose <strong>wavelength grows</strong> with the dimension." },
+    { d: 4.5, cap: "Read down a column: every position gets a <strong>unique, smooth fingerprint</strong>.", tex: "PE_{(pos,\\,2i)} = \\sin\\!\\big(pos \\,/\\, 10000^{2i/d_{\\text{model}}}\\big)" }] },
+  { kicker: "10 · THE FULL MODEL", title: "Encoder–decoder", vis: visFull, beats: [
+    { d: 4.5, cap: "Six encoder layers turn the source into a <strong>memory</strong>." },
+    { d: 5, cap: "Six decoder layers use masked self-attention, then <strong>cross-attention</strong> into that memory." },
+    { d: 4, cap: "A linear layer and softmax give <strong>next-token probabilities</strong>." }] },
+  { kicker: "11 · TRAINING", title: "Cross-entropy, smoothed", vis: visTrain, beats: [
+    { d: 4, cap: "The model predicts a <strong>distribution</strong> over the vocabulary for the next token." },
+    { d: 4.5, cap: "The loss is <strong>−log</strong> of the probability given to the right token.", tex: "\\mathcal{L} = -\\sum_{t} \\log P(y_t \\mid y_{<t}, X)" },
+    { d: 4.5, cap: "Label smoothing (<strong>ε = 0.1</strong>) keeps 0.9 on the target and spreads the rest." }] },
+  { kicker: "12 · COMPLEXITY", title: "The quadratic cost", vis: visCost, beats: [
+    { d: 4.5, cap: "Attention compares every token with every other: <strong>n² scores</strong>." },
+    { d: 4, cap: "Double the sequence and you <strong>quadruple</strong> the work. The FFN only grows as O(n·d²)." },
+    { d: 4.5, cap: "At 100k tokens that is ~18 GB, which is why <strong>Flash, sparse and linear attention</strong> exist." }] },
+  { kicker: "13 · FROM TRANSFORMERS TO LLMS", title: "Three families", vis: visLlm, beats: [
+    { d: 4, cap: "<strong>Encoder-only</strong> models like BERT see the whole input, built for understanding." },
+    { d: 4, cap: "<strong>Decoder-only</strong> models like GPT and LLaMA generate, and now dominate." },
+    { d: 4, cap: "<strong>Encoder–decoders</strong> like T5 still translate and summarize." }] },
+  { kicker: "TAKEAWAYS", title: "What to remember", vis: visEnd, beats: [{ d: 10.5, cap: "Just matrix multiplications, softmax and projections, scaled to <strong>hundreds of billions</strong> of parameters." }],
+    pops: () => [0, 1, 2, 3, 4].map((i) => 0.6 + i * 1.6) },
+];
+
+if ((PARAMS.get("v") || "arch") === "arch") archVideo();
+else startVideo({ label: "UNDERSTANDING THE TRANSFORMER · THE WHOLE POST", scenes: POST });
+</script>
+</body></html>

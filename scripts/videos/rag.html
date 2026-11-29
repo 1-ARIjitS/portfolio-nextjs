@@ -1,0 +1,424 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+<link rel="stylesheet" href="common.css">
+<script src="../../node_modules/katex/dist/katex.min.js"></script>
+<script src="common.js"></script>
+</head><body>
+<div class="top"><span id="toplabel"></span><span id="chapter"></span></div>
+<div id="stage"></div>
+<div class="progress"><i id="bar"></i></div>
+<script>
+const AMBER = "#cfb98a", SLATE = "#9aa1b3";
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const QUESTION = "What methodology did the study use?";
+const ANSWER = "The study used a mixed-methods design: a survey of participants, followed by in-depth interviews.";
+
+// shared vector space: three topical clusters, shown as a 2-D projection
+const R = rng(11);
+const CLUSTERS = [{ name: "methodology", c: [270, 300], col: C.blue }, { name: "results", c: [660, 250], col: AMBER }, { name: "background", c: [470, 600], col: SLATE }];
+const PTS = [];
+CLUSTERS.forEach((cl, k) => { for (let n = 0; n < 11; n++) { const a = R() * Math.PI * 2, r = 30 + R() * 110; PTS.push({ x: cl.c[0] + Math.cos(a) * r, y: cl.c[1] + Math.sin(a) * r * 0.8, k }); } });
+const STAR = { x: 300, y: 330 };
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const BYDIST = PTS.map((p, i) => i).sort((a, b) => dist(PTS[a], STAR) - dist(PTS[b], STAR));
+const TOPK = BYDIST.slice(0, 5), FETCH = BYDIST.slice(0, 20);
+// maximal marginal relevance over the 20 fetched candidates (λ = 0.5)
+const MMR = (() => { const sel = [FETCH[0]]; while (sel.length < 5) { let best = -1e9, bi = -1; for (const i of FETCH) { if (sel.includes(i)) continue; const rel = -dist(PTS[i], STAR), div = Math.max(...sel.map((j) => -dist(PTS[i], PTS[j]))); const s = 0.5 * rel - 0.5 * div; if (s > best) { best = s; bi = i; } } sel.push(bi); } return sel; })();
+
+function bubble(g, x, y, w, text, kind = "user", size = 20) {
+  const h = 58;
+  el("rect", { x, y, width: w, height: h, rx: 16, fill: kind === "user" ? "#fff" : kind === "good" ? C.att : "#efefea", stroke: kind === "good" ? C.attS : C.soft, "stroke-width": 2 }, g);
+  return el("text", { x: x + 22, y: y + h / 2 + 7, class: "vlbl", style: `font-size:${size}px;font-weight:500` }, g, text);
+}
+function doc(g, x, y, w, h, label, lines, color = C.soft) {
+  el("path", { d: `M${x} ${y + 10}Q${x} ${y} ${x + 10} ${y}H${x + w - 26}L${x + w} ${y + 26}V${y + h - 10}Q${x + w} ${y + h} ${x + w - 10} ${y + h}H${x + 10}Q${x} ${y + h} ${x} ${y + h - 10}Z`, fill: "#fff", stroke: color, "stroke-width": 2 }, g);
+  el("path", { d: `M${x + w - 26} ${y}V${y + 26}H${x + w}`, fill: "none", stroke: color, "stroke-width": 2 }, g);
+  if (label) el("text", { x: x + 16, y: y + 30, class: "vsm mono", style: "font-size:15px;fill:#1b2133" }, g, label);
+  const r = rng(x * 7 + y);
+  for (let i = 0; i < lines; i++) el("rect", { x: x + 16, y: y + 46 + i * 16, width: (w - 32) * (0.55 + 0.45 * r()), height: 7, rx: 3.5, fill: "#dcdcd6" }, g);
+}
+function scatter(svg) {
+  const g = el("g", {}, svg);
+  el("rect", { x: 40, y: 60, width: 860, height: 720, rx: 18, fill: "#fff", stroke: C.line, "stroke-width": 1.5 }, g);
+  for (let k = 1; k < 6; k++) { el("line", { x1: 40 + k * 143, x2: 40 + k * 143, y1: 60, y2: 780, stroke: "#f0f0ea" }, g); el("line", { x1: 40, x2: 900, y1: 60 + k * 120, y2: 60 + k * 120, stroke: "#f0f0ea" }, g); }
+  el("text", { x: 60, y: 765, class: "vsm", style: "font-size:15px" }, g, "2-D projection of 1,536-dimensional embeddings");
+  const labels = CLUSTERS.map((cl) => el("text", { x: cl.c[0], y: cl.c[1] - 135, "text-anchor": "middle", class: "vtag", style: `fill:${cl.col}` }, g, cl.name.toUpperCase()));
+  const dots = PTS.map((p) => el("circle", { cx: p.x, cy: p.y, r: 9, fill: CLUSTERS[p.k].col, opacity: 0.85 }, g));
+  return { g, dots, labels };
+}
+function star(g, x, y, r = 16) {
+  let d = "";
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; d += `${k ? "L" : "M"}${(x + Math.cos(a) * rr).toFixed(1)} ${(y + Math.sin(a) * rr).toFixed(1)}`; }
+  return el("path", { d: d + "Z", fill: C.ink, stroke: "#fff", "stroke-width": 2.5 }, g);
+}
+
+// ---------- scene visuals ----------
+function visIntro(svg, B) {
+  el("text", { x: 20, y: 150, class: "vtag" }, svg, "INDEXING · ONCE");
+  el("text", { x: 910, y: 545, "text-anchor": "end", class: "vtag" }, svg, "ANSWERING · EVERY QUESTION");
+  const steps = [["1", "Ingest", "load + chunk", 20, 180], ["2", "Embed", "chunks → vectors", 330, 180], ["3", "Store", "vector database", 640, 180], ["4", "Retrieve", "find relevant chunks", 175, 565], ["5", "Generate", "context + query → LLM", 485, 565]];
+  const gs = steps.map(([n, t, sub, x, y]) => {
+    const g = el("g", { opacity: 0 }, svg);
+    el("rect", { x, y, width: 270, height: 150, rx: 18, fill: "#fff", stroke: C.soft, "stroke-width": 2 }, g);
+    el("circle", { cx: x + 40, cy: y + 42, r: 18, fill: C.att, stroke: C.attS, "stroke-width": 2 }, g);
+    el("text", { x: x + 40, y: y + 49, "text-anchor": "middle", class: "vlbl", style: "fill:#2446c5;font-size:18px" }, g, n);
+    el("text", { x: x + 24, y: y + 104, class: "vlbl", style: "font-size:28px" }, g, t);
+    el("text", { x: x + 24, y: y + 132, class: "vsm" }, g, sub);
+    return g;
+  });
+  const arrows = [arrow(svg, "M296 255H324"), arrow(svg, "M606 255H634"), arrow(svg, "M775 336V450H310V559", "blue", 2.5), arrow(svg, "M451 640H479")];
+  return (lt) => {
+    gs.forEach((g, k) => show(g, at(lt, 0.4 + k * 0.9, 0.4)));
+    arrows.forEach((a, k) => drawIn(a, at(lt, [1.0, 1.9, 2.8, 3.7][k], 0.6)));
+  };
+}
+function visWhy(svg, B) {
+  const q = el("g", { opacity: 0 }, svg); bubble(q, 200, 40, 560, QUESTION);
+  const a1 = arrow(svg, "M480 104V284");
+  const llm = el("g", {}, svg);
+  el("rect", { x: 360, y: 290, width: 240, height: 110, rx: 20, fill: C.ink }, llm);
+  el("text", { x: 480, y: 356, "text-anchor": "middle", class: "vlbl", style: "fill:#fff;font-size:30px" }, llm, "LLM");
+  const a2 = arrow(svg, "M480 406V560");
+  const bad = el("g", { opacity: 0 }, svg); bubble(bad, 120, 566, 720, "I can’t see your study, so I might just guess.", "assistant");
+  const docs = el("g", { opacity: 0 }, svg);
+  [0, 1, 2].forEach((k) => doc(docs, 40 + k * 14, 250 + k * 14, 150, 150, k === 2 ? "paper.pdf" : "", 5));
+  const a3 = arrow(svg, "M220 345H352", "blue", 2.5);
+  const lab = el("text", { x: 286, y: 330, "text-anchor": "middle", class: "vsm", style: "fill:#2446c5", opacity: 0 }, svg, "retrieved context");
+  const good = el("g", { opacity: 0 }, svg);
+  bubble(good, 60, 566, 840, "A mixed-methods design: a survey, then interviews.", "good");
+  el("text", { x: 82, y: 660, class: "vsm mono", style: "font-size:15px" }, good, "source: paper.pdf · page 4");
+  return (lt) => {
+    show(q, at(lt, 0.3, 0.4)); drawIn(a1, at(lt, 0.8, 0.5));
+    drawIn(a2, at(lt, 1.6, 0.5)); show(bad, at(lt, 2.1, 0.4) * (1 - at(lt, B[1] + 2.0, 0.3)));
+    show(docs, at(lt, B[1] + 0.3, 0.4)); drawIn(a3, at(lt, B[1] + 0.8, 0.6)); show(lab, at(lt, B[1] + 1.0, 0.4));
+    show(good, at(lt, B[1] + 2.3, 0.4));
+  };
+}
+function visLoad(svg, B) {
+  const files = [["paper.pdf", "PyPDFLoader", ["source: paper.pdf", "page: 1"]], ["notes.txt", "TextLoader", ["source: notes.txt"]], ["data.csv", "CSVLoader", ["source: data.csv", "row: 0"]]];
+  const rows = files.map(([f, loader, meta], k) => {
+    const y = 60 + k * 250, g = el("g", { opacity: 0 }, svg);
+    doc(g, 20, y, 150, 170, f, 6);
+    const a = arrow(svg, `M182 ${y + 85}H262`);
+    const lg = el("g", { opacity: 0 }, svg); pill(lg, 268, y + 58, 230, 54, loader, "att", 19);
+    const a2 = arrow(svg, `M504 ${y + 85}H584`);
+    const d = el("g", { opacity: 0 }, svg);
+    el("rect", { x: 590, y, width: 320, height: 170, rx: 14, fill: "#fff", stroke: C.ink, "stroke-width": 2 }, d);
+    el("text", { x: 610, y: y + 32, class: "vlbl mono", style: "font-size:17px" }, d, "Document");
+    el("text", { x: 610, y: y + 60, class: "vsm mono", style: "font-size:14px" }, d, "page_content: “…”");
+    const tags = meta.map((m, n) => { const tg = el("g", { opacity: 0 }, svg); el("rect", { x: 610 + n * 160, y: y + 110, width: 150, height: 34, rx: 8, fill: C.ffn, stroke: AMBER, "stroke-width": 1.5 }, tg); el("text", { x: 685 + n * 160, y: y + 133, "text-anchor": "middle", class: "vsm mono", style: "font-size:13px;fill:#1b2133" }, tg, m); return tg; });
+    return { g, a, lg, a2, d, tags };
+  });
+  return (lt) => rows.forEach((r, k) => {
+    const t0 = 0.3 + k * 1.1;
+    show(r.g, at(lt, t0, 0.3)); drawIn(r.a, at(lt, t0 + 0.3, 0.3)); show(r.lg, at(lt, t0 + 0.5, 0.3)); drawIn(r.a2, at(lt, t0 + 0.7, 0.3)); show(r.d, at(lt, t0 + 0.9, 0.3));
+    r.tags.forEach((tg, n) => show(tg, at(lt, B[1] + 0.4 + k * 0.7 + n * 0.25, 0.3)));
+  });
+}
+function visChunk(svg, B) {
+  const r = rng(5), widths = Array.from({ length: 24 }, () => 0.5 + 0.5 * r());
+  const docG = el("g", {}, svg);
+  el("rect", { x: 20, y: 30, width: 360, height: 760, rx: 16, fill: "#fff", stroke: C.soft, "stroke-width": 2 }, docG);
+  el("text", { x: 40, y: 60, class: "vsm mono", style: "font-size:15px;fill:#1b2133" }, docG, "paper.pdf · page 3");
+  const lines = widths.map((w, i) => el("rect", { x: 40, y: 82 + i * 29, width: 320 * w, height: 11, rx: 5.5, fill: "#dcdcd6" }, docG));
+  const cuts = [1, 2, 3].map((k) => el("line", { x1: 26, x2: 374, y1: 82 + k * 6 * 29 - 9, y2: 82 + k * 6 * 29 - 9, stroke: C.blue, "stroke-width": 2.5, "stroke-dasharray": "8 6", opacity: 0 }, svg));
+  const spans = [[0, 6], [4, 12], [10, 18], [16, 24]];
+  let y = 30;
+  const cards = spans.map(([a, b], k) => {
+    const g = el("g", { opacity: 0 }, svg), h = (b - a) * 22 + 30;
+    el("rect", { x: 470, y, width: 420, height: h, rx: 12, fill: "#fff", stroke: C.ink, "stroke-width": 1.75 }, g);
+    for (let i = a; i < b; i++) el("rect", { x: 490, y: y + 16 + (i - a) * 22, width: 380 * widths[i], height: 10, rx: 5, fill: (k > 0 && i < a + 2) || (k < 3 && i >= b - 2) ? AMBER : "#dcdcd6" }, g);
+    y += h + 12;
+    return g;
+  });
+  const params = el("g", { opacity: 0 }, svg);
+  el("text", { x: 470, y: 812, class: "vsm mono", style: "font-size:16px;fill:#1b2133" }, params, "chunk_size=1000 · chunk_overlap=200");
+  const seps = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 450, y: 150, width: 460, height: 520, rx: 18, fill: "#fff", stroke: C.blue, "stroke-width": 2 }, seps);
+  el("text", { x: 480, y: 196, class: "vtag" }, seps, "SPLIT ON THE FIRST THAT FITS");
+  const sepRows = [["\\n\\n", "paragraph"], ["\\n", "line"], [". ", "sentence"], ["␣", "word"], ["\"\"", "character"]].map(([s, n], k) => {
+    const g = el("g", {}, seps), yy = 230 + k * 84;
+    const r = el("rect", { x: 480, y: yy, width: 400, height: 64, rx: 12, fill: "#f6f6f3", stroke: C.line, "stroke-width": 1.5 }, g);
+    el("text", { x: 505, y: yy + 41, class: "vlbl mono", style: "font-size:22px;fill:#2446c5" }, g, s);
+    el("text", { x: 620, y: yy + 41, class: "vlbl", style: "font-size:21px;font-weight:500" }, g, n);
+    return r;
+  });
+  return (lt) => {
+    cuts.forEach((c, k) => show(c, at(lt, 0.8 + k * 1.0, 0.3)));
+    lines.forEach((l, i) => l.setAttribute("fill", lt > B[1] + 0.2 && [4, 5, 10, 11, 16, 17].includes(i) ? AMBER : "#dcdcd6"));
+    cards.forEach((g, k) => { const p = at(lt, B[1] + 0.4 + k * 0.7, 0.6); show(g, p * (1 - 0.75 * at(lt, B[2], 0.4))); g.setAttribute("transform", `translate(${(1 - p) * -60} 0)`); });
+    show(params, at(lt, B[1] + 3.2, 0.4));
+    show(seps, at(lt, B[2] + 0.2, 0.4));
+    sepRows.forEach((r, k) => { const on = lt > B[2] + 0.8 + k * 0.5; r.setAttribute("fill", on ? C.att : "#f6f6f3"); r.setAttribute("stroke", on ? C.attS : C.line); });
+  };
+}
+function visEmbed(svg, B) {
+  const top = el("g", {}, svg);
+  const chunks = [0, 1, 2].map((k) => { const g = el("g", { opacity: 0 }, top); doc(g, 20, 120 + k * 200, 190, 130, `chunk ${k + 1}`, 4); return g; });
+  const arrs = [0, 1, 2].map((k) => arrow(top, `M218 ${185 + k * 200}C260 ${185 + k * 200} 260 400 296 400`));
+  const model = el("g", { opacity: 0 }, top);
+  el("rect", { x: 300, y: 330, width: 280, height: 140, rx: 18, fill: C.ink }, model);
+  el("text", { x: 440, y: 392, "text-anchor": "middle", class: "vlbl", style: "fill:#fff;font-size:24px" }, model, "Embedding model");
+  el("text", { x: 440, y: 424, "text-anchor": "middle", class: "vsm mono", style: "fill:#c9cbd3;font-size:15px" }, model, "text-embedding-3-small");
+  const vecs = [0, 1, 2].map((k) => {
+    const g = el("g", { opacity: 0 }, top), r = rng(k + 3);
+    arrow(g, `M586 400C620 400 620 ${185 + k * 200} 650 ${185 + k * 200}`);
+    for (let n = 0; n < 7; n++) el("rect", { x: 660 + n * 34, y: 165 + k * 200, width: 30, height: 40, rx: 5, fill: heat(0.15 + 0.7 * r()) }, g);
+    return g;
+  });
+  const sc = scatter(svg);
+  return (lt) => {
+    const fade = 1 - at(lt, B[1], 0.4);
+    show(top, fade);
+    chunks.forEach((g, k) => show(g, at(lt, 0.3 + k * 0.3, 0.3)));
+    arrs.forEach((a, k) => drawIn(a, at(lt, 1.0 + k * 0.2, 0.5)));
+    show(model, at(lt, 1.2, 0.4));
+    vecs.forEach((g, k) => show(g, at(lt, 2.2 + k * 0.5, 0.4)));
+    show(sc.g, at(lt, B[1] + 0.2, 0.4));
+    sc.dots.forEach((d, i) => { const p = at(lt, B[1] + 0.6 + i * 0.09, 0.6); d.setAttribute("cx", lerp(-40, PTS[i].x, p)); d.setAttribute("cy", lerp(420, PTS[i].y, p)); show(d, 0.85 * Math.min(1, p * 3)); });
+    sc.labels.forEach((l, k) => show(l, at(lt, B[1] + 4.0 + k * 0.4, 0.4)));
+  };
+}
+function visStore(svg, B) {
+  const sc = scatter(svg);
+  const db = el("g", { opacity: 0 }, svg);
+  const cx = 230, top = 250, w = 300, h = 300;
+  el("path", { d: `M${cx - w / 2} ${top}V${top + h}A${w / 2} 40 0 0 0 ${cx + w / 2} ${top + h}V${top}`, fill: "#fff", stroke: C.ink, "stroke-width": 2.5 }, db);
+  el("ellipse", { cx, cy: top, rx: w / 2, ry: 40, fill: C.att, stroke: C.ink, "stroke-width": 2.5 }, db);
+  [1, 2].forEach((k) => el("path", { d: `M${cx - w / 2} ${top + k * 100}A${w / 2} 40 0 0 0 ${cx + w / 2} ${top + k * 100}`, fill: "none", stroke: C.soft, "stroke-width": 2 }, db));
+  el("text", { x: cx, y: top + 160, "text-anchor": "middle", class: "vlbl", style: "font-size:34px" }, db, "Chroma");
+  const table = el("g", { opacity: 0 }, svg);
+  ["id", "embedding", "text", "metadata"].forEach((hd, k) => {
+    el("rect", { x: 450, y: 220 + k * 76, width: 440, height: 60, rx: 10, fill: "#fff", stroke: C.line, "stroke-width": 1.5 }, table);
+    el("text", { x: 470, y: 257 + k * 76, class: "vlbl mono", style: "font-size:18px" }, table, hd);
+    el("text", { x: 640, y: 257 + k * 76, class: "vsm mono", style: "font-size:15px" }, table, ["chunk-0042", "[0.12, −0.08, …]", "“We surveyed …”", "{source, page}"][k]);
+  });
+  const disk = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 80, y: 650, width: 760, height: 70, rx: 14, fill: C.ffn, stroke: AMBER, "stroke-width": 2 }, disk);
+  el("text", { x: 110, y: 694, class: "vlbl mono", style: "font-size:20px" }, disk, "persist_directory=\"./chroma_db\"");
+  return (lt) => {
+    const p = at(lt, 0.4, 1.4);
+    sc.dots.forEach((d, i) => { d.setAttribute("cx", lerp(PTS[i].x, cx + ((i % 7) - 3) * 18, p)); d.setAttribute("cy", lerp(PTS[i].y, top + 40 + Math.floor(i / 7) * 22, p)); show(d, 0.85 * (1 - at(lt, 1.6, 0.4))); });
+    sc.labels.forEach((l) => show(l, 1 - p));
+    show(sc.g.firstChild, 1 - p);
+    sc.g.querySelectorAll("line,text:not(.vtag)").forEach((n) => show(n, 1 - p));
+    show(db, at(lt, 1.2, 0.5));
+    show(table, at(lt, 2.0, 0.5));
+    show(disk, at(lt, B[1] + 0.4, 0.4));
+  };
+}
+function visQuery(svg, B) {
+  const top = el("g", {}, svg);
+  const q = el("g", { opacity: 0 }, top); bubble(q, 100, 40, 600, QUESTION);
+  const a1 = arrow(top, "M400 104V196");
+  const model = el("g", { opacity: 0 }, top);
+  el("rect", { x: 260, y: 202, width: 280, height: 120, rx: 18, fill: C.ink }, model);
+  el("text", { x: 400, y: 258, "text-anchor": "middle", class: "vlbl", style: "fill:#fff;font-size:22px" }, model, "same embedding model");
+  el("text", { x: 400, y: 290, "text-anchor": "middle", class: "vsm mono", style: "fill:#c9cbd3;font-size:15px" }, model, "text-embedding-3-small");
+  const a2 = arrow(top, "M400 328V420");
+  const vec = el("g", { opacity: 0 }, top);
+  for (let n = 0; n < 7; n++) el("rect", { x: 285 + n * 34, y: 428, width: 30, height: 40, rx: 5, fill: heat(0.2 + 0.6 * Math.abs(Math.sin(n * 1.9))), stroke: C.ink, "stroke-width": 1.5 }, vec);
+  const sc = scatter(svg);
+  const st = el("g", { opacity: 0 }, svg); star(st, 0, 0, 20);
+  const qlab = el("text", { x: STAR.x + 28, y: STAR.y + 8, class: "vlbl", style: "font-size:18px", opacity: 0 }, svg, "query");
+  return (lt) => {
+    show(q, at(lt, 0.3, 0.4)); drawIn(a1, at(lt, 0.8, 0.4)); show(model, at(lt, 1.1, 0.4)); drawIn(a2, at(lt, 1.8, 0.4)); show(vec, at(lt, 2.2, 0.4));
+    show(top, 1 - at(lt, B[1] + 0.2, 0.4));
+    show(sc.g, at(lt, B[1] + 0.2, 0.4));
+    const p = at(lt, B[1] + 0.8, 1.4);
+    st.setAttribute("transform", `translate(${lerp(400, STAR.x, p)} ${lerp(448, STAR.y, p)}) scale(${lerp(1.6, 1, p)})`);
+    show(st, at(lt, B[1] + 0.6, 0.3)); show(qlab, at(lt, B[1] + 2.2, 0.3));
+  };
+}
+function visSearch(svg, B) {
+  const sc = scatter(svg);
+  const clip = el("clipPath", { id: "plotclip" }, el("defs", {}, svg));
+  el("rect", { x: 40, y: 60, width: 860, height: 720, rx: 18 }, clip);
+  const lines = PTS.map((p) => el("line", { x1: STAR.x, y1: STAR.y, x2: p.x, y2: p.y, stroke: C.ink, "stroke-width": 1, opacity: 0 }, svg));
+  const r5 = dist(PTS[TOPK[4]], STAR) + 12, r20 = dist(PTS[FETCH[19]], STAR) + 12;
+  const ring = el("circle", { cx: STAR.x, cy: STAR.y, r: 0, fill: "rgba(36,70,197,.06)", stroke: C.blue, "stroke-width": 2, "clip-path": "url(#plotclip)" }, svg);
+  const ring20 = el("circle", { cx: STAR.x, cy: STAR.y, r: 0, fill: "none", stroke: AMBER, "stroke-width": 2.5, "stroke-dasharray": "8 7", opacity: 0, "clip-path": "url(#plotclip)" }, svg);
+  const badge = (i, n, col) => { const g = el("g", { opacity: 0 }, svg); el("circle", { cx: PTS[i].x + 16, cy: PTS[i].y - 16, r: 13, fill: col }, g); el("text", { x: PTS[i].x + 16, y: PTS[i].y - 11, "text-anchor": "middle", class: "vlbl", style: "fill:#fff;font-size:14px" }, g, String(n)); return g; };
+  const topB = TOPK.map((i, n) => badge(i, n + 1, C.blue));
+  const mmrB = MMR.map((i, n) => badge(i, n + 1, "#a3824a"));
+  el("g", {}, svg).appendChild(star(el("g", {}, svg), STAR.x, STAR.y, 20));
+  const k5 = el("text", { x: 880, y: 766, "text-anchor": "end", class: "vlbl mono", style: "fill:#2446c5", opacity: 0 }, svg, "search_type=\"similarity\", k=5");
+  const k20 = el("text", { x: 880, y: 766, "text-anchor": "end", class: "vlbl mono", style: "fill:#8a6a32", opacity: 0 }, svg, "search_type=\"mmr\", fetch_k=20, k=5");
+  return (lt) => {
+    const a = at(lt, 0.3, 0.6), mm = at(lt, B[1] + 0.2, 0.4);
+    lines.forEach((l, i) => { const top = TOPK.includes(i), mmr = MMR.includes(i); show(l, mm > 0 ? (mmr ? 0.7 * at(lt, B[1] + 2.4, 0.4) : 0) : (top ? 0.7 * at(lt, 1.6, 0.4) : 0.12 * a * (1 - at(lt, 1.6, 0.6)))); l.setAttribute("stroke-width", top || mmr ? 2.5 : 1); });
+    ring.setAttribute("r", r5 * at(lt, 1.6, 0.8)); show(ring, 1 - mm);
+    sc.dots.forEach((d, i) => { const inTop = TOPK.includes(i), inF = FETCH.includes(i), inM = MMR.includes(i); show(d, mm > 0 ? (inM ? 1 : inF ? 0.55 : 0.15) : at(lt, 1.6, 0.4) > 0 ? (inTop ? 1 : 0.25) : 0.85); });
+    topB.forEach((g, n) => show(g, at(lt, 2.3 + n * 0.3, 0.25) * (1 - mm)));
+    show(k5, at(lt, 2.0, 0.4) * (1 - mm)); show(k20, at(lt, B[1] + 0.4, 0.4));
+    ring20.setAttribute("r", r20 * at(lt, B[1] + 0.5, 0.9)); show(ring20, mm);
+    mmrB.forEach((g, n) => show(g, at(lt, B[1] + 2.4 + n * 0.3, 0.25)));
+  };
+}
+function visPrompt(svg, B) {
+  const card = el("g", {}, svg);
+  el("rect", { x: 330, y: 20, width: 580, height: 780, rx: 18, fill: "#fff", stroke: C.ink, "stroke-width": 2 }, card);
+  el("text", { x: 356, y: 60, class: "vtag" }, card, "CHATPROMPTTEMPLATE");
+  const L = (y, s, extra = {}) => el("text", { x: 356, y, class: "mono", style: "font-size:17px;fill:#1b2133", opacity: 0, ...extra }, svg, s);
+  const l1 = L(110, "Answer the question based on the");
+  const l1b = L(134, "following context.");
+  const hl = el("rect", { x: 346, y: 152, width: 548, height: 62, rx: 8, fill: C.ffn, stroke: AMBER, "stroke-width": 1.5, opacity: 0 }, svg);
+  const l2 = L(176, "If you cannot find the answer in the");
+  const l2b = L(200, "context, say so honestly.");
+  const ctx = el("text", { x: 356, y: 262, class: "mono", style: "font-size:17px;font-weight:700;fill:#2446c5" }, svg, "Context:");
+  el("rect", { x: 352, y: 278, width: 536, height: 330, rx: 10, fill: "#f6f6f3", stroke: C.line, "stroke-dasharray": "6 6" }, svg);
+  const lq = L(650, "Question:", { style: "font-size:17px;font-weight:700;fill:#2446c5" });
+  const lq2 = L(678, QUESTION);
+  const la = L(730, "Answer:", { style: "font-size:17px;font-weight:700;fill:#2446c5" });
+  const r = rng(9);
+  const chunks = [0, 1, 2, 3, 4].map((k) => {
+    const g = el("g", {}, svg);
+    el("rect", { x: 0, y: 0, width: 240, height: 56, rx: 10, fill: "#fff", stroke: C.blue, "stroke-width": 2 }, g);
+    for (let n = 0; n < 2; n++) el("rect", { x: 14, y: 16 + n * 16, width: 200 * (0.6 + 0.4 * r()), height: 8, rx: 4, fill: k ? "#dcdcd6" : C.attS }, g);
+    el("text", { x: 226, y: 22, "text-anchor": "end", class: "vsm mono", style: "font-size:12px" }, g, `#${k + 1}`);
+    return g;
+  });
+  const fmt = el("text", { x: 20, y: 66, class: "vsm mono", style: "font-size:16px;fill:#1b2133", opacity: 0 }, svg, "format_docs(docs)");
+  const sepT = el("text", { x: 20, y: 90, class: "vsm mono", style: "font-size:14px", opacity: 0 }, svg, "joined with \"\\n\\n\"");
+  return (lt) => {
+    show(fmt, at(lt, 0.2, 0.3)); show(sepT, at(lt, 0.5, 0.3));
+    chunks.forEach((g, k) => {
+      const p = at(lt, 1.0 + k * 0.5, 0.8);
+      g.setAttribute("transform", `translate(${lerp(40, 372, p)} ${lerp(130 + k * 92, 292 + k * 62, p)}) scale(${lerp(1, 2.08, p)} ${lerp(1, 0.95, p)})`);
+    });
+    [l1, l1b].forEach((n) => show(n, at(lt, B[1] + 0.2, 0.3)));
+    [l2, l2b].forEach((n) => show(n, at(lt, B[1] + 1.0, 0.3)));
+    show(hl, at(lt, B[1] + 1.6, 0.4));
+    show(lq, at(lt, B[1] + 2.6, 0.3));
+    lq2.textContent = QUESTION.slice(0, Math.round(QUESTION.length * clamp((lt - B[1] - 2.9) / 1.6)));
+    show(lq2, lt > B[1] + 2.9 ? 1 : 0);
+    show(la, at(lt, B[1] + 4.8, 0.3));
+  };
+}
+function visGen(svg, B) {
+  const box = el("rect", { x: 30, y: 30, width: 870, height: 150, rx: 16, fill: "none", stroke: C.soft, "stroke-width": 2, "stroke-dasharray": "7 7" }, svg);
+  el("text", { x: 50, y: 60, class: "vsm mono", style: "font-size:15px" }, svg, "{ context: …, question: … }");
+  pill(svg, 60, 84, 380, 66, "retriever | format_docs", "att", 20);
+  pill(svg, 490, 84, 380, 66, "RunnablePassthrough()", "plain", 20);
+  const chain = [["prompt", "plain", 230], ["llm · gpt-4o, temperature=0", "ink", 340], ["StrOutputParser()", "plain", 450]];
+  chain.forEach(([s, kind, y]) => pill(svg, 225, y, 480, 70, s, kind, 21));
+  const arrs = [arrow(svg, "M465 186V224"), arrow(svg, "M465 306V334"), arrow(svg, "M465 416V444"), arrow(svg, "M465 526V560")];
+  const ans = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 60, y: 566, width: 810, height: 230, rx: 16, fill: C.att, stroke: C.attS, "stroke-width": 2 }, ans);
+  const words = ANSWER.split(" "), lines = [[]];
+  words.forEach((w) => { const cur = lines[lines.length - 1]; if ((cur.join(" ") + " " + w).length > 52) lines.push([w]); else cur.push(w); });
+  const tl = lines.map((ws, k) => el("text", { x: 90, y: 616 + k * 36, class: "vlbl", style: "font-size:23px;font-weight:500" }, ans, ""));
+  const src = el("g", { opacity: 0 }, svg);
+  [["paper.pdf · p. 4", 90], ["paper.pdf · p. 7", 290]].forEach(([s, x]) => { el("rect", { x, y: 736, width: 180, height: 38, rx: 9, fill: "#fff", stroke: C.attS, "stroke-width": 1.5 }, src); el("text", { x: x + 90, y: 761, "text-anchor": "middle", class: "vsm mono", style: "font-size:14px;fill:#1b2133" }, src, s); });
+  const dot = el("circle", { r: 9, cx: 465, fill: C.blue, opacity: 0 }, svg);
+  return (lt) => {
+    arrs.forEach((a, k) => drawIn(a, at(lt, 0.4 + k * 0.6, 0.4)));
+    const u = clamp((lt - 0.6) / 2.6);
+    dot.setAttribute("cy", lerp(186, 560, ease(u))); show(dot, CLEAN || u <= 0 || u >= 1 ? 0 : 1);
+    show(ans, at(lt, B[1] - 0.6, 0.4));
+    const n = Math.round(ANSWER.length * clamp((lt - B[1]) / 3.2));
+    let used = 0;
+    tl.forEach((t, k) => { const s = lines[k].join(" "); t.textContent = s.slice(0, Math.max(0, n - used)); used += s.length + 1; });
+    show(src, at(lt, B[1] + 3.5, 0.4));
+  };
+}
+function visMemory(svg, B) {
+  const turns = [[QUESTION, "user", 400, 40], ["A mixed-methods design: a survey, then interviews.", "assistant", 500, 130], ["How many people took part?", "user", 300, 220]];
+  const gs = turns.map(([s, k, w, y]) => { const g = el("g", { opacity: 0 }, svg); bubble(g, k === "user" ? 910 - w : 330, y, w, s, k, 18); return g; });
+  const hist = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 30, y: 360, width: 380, height: 230, rx: 16, fill: "#fff", stroke: C.ink, "stroke-width": 2 }, hist);
+  el("text", { x: 52, y: 396, class: "vsm mono", style: "font-size:15px;fill:#1b2133" }, hist, "ChatMessageHistory · session 1");
+  const h1 = el("g", { opacity: 0 }, svg); el("rect", { x: 52, y: 420, width: 330, height: 60, rx: 10, fill: "#efefea" }, h1); el("text", { x: 70, y: 456, class: "vsm", style: "fill:#1b2133" }, h1, "human: What methodology…");
+  const h2 = el("g", { opacity: 0 }, svg); el("rect", { x: 52, y: 500, width: 330, height: 60, rx: 10, fill: C.att }, h2); el("text", { x: 70, y: 536, class: "vsm", style: "fill:#1b2133" }, h2, "ai: A mixed-methods design…");
+  const a = arrow(svg, "M418 475H498");
+  const prompt = el("g", { opacity: 0 }, svg);
+  el("rect", { x: 504, y: 340, width: 400, height: 280, rx: 16, fill: "#fff", stroke: C.ink, "stroke-width": 2 }, prompt);
+  [["system: Answer based on the context…", 390], ["MessagesPlaceholder(\"chat_history\")", 470], ["human: {question}", 550]].forEach(([s, y], k) => {
+    el("rect", { x: 524, y: y - 30, width: 360, height: 48, rx: 9, fill: k === 1 ? C.ffn : "#f6f6f3", stroke: k === 1 ? AMBER : C.line, "stroke-width": 1.5 }, prompt);
+    el("text", { x: 540, y: y, class: "vsm mono", style: "font-size:14px;fill:#1b2133" }, prompt, s);
+  });
+  const wrap = el("text", { x: 504, y: 680, class: "vsm mono", style: "font-size:15px;fill:#1b2133", opacity: 0 }, svg, "RunnableWithMessageHistory(rag_chain, …)");
+  return (lt) => {
+    gs.forEach((g, k) => show(g, at(lt, 0.3 + k * 1.1, 0.35)));
+    show(hist, at(lt, B[1] + 0.1, 0.4)); show(h1, at(lt, B[1] + 0.6, 0.3)); show(h2, at(lt, B[1] + 1.0, 0.3));
+    show(prompt, at(lt, B[1] + 1.4, 0.4)); drawIn(a, at(lt, B[1] + 2.0, 0.5)); show(wrap, at(lt, B[1] + 2.8, 0.4));
+  };
+}
+function visPitfalls(svg, B) {
+  const rows = [["Poor chunking", "Semantic chunking, tune sizes"], ["Missing metadata", "Attach source, page, date"], ["No evaluation", "RAGAS or custom metrics"], ["Context window overflow", "Fewer chunks or map-reduce"], ["Stale data", "Incremental indexing"]];
+  el("text", { x: 30, y: 50, class: "vtag" }, svg, "PITFALL");
+  el("text", { x: 500, y: 50, class: "vtag" }, svg, "SOLUTION");
+  const gs = rows.map(([p, s], k) => {
+    const y = 80 + k * 140;
+    const pg = el("g", { opacity: 0 }, svg); el("rect", { x: 20, y, width: 400, height: 100, rx: 14, fill: "#fff", stroke: C.soft, "stroke-width": 2 }, pg); el("text", { x: 46, y: y + 58, class: "vlbl", style: "font-size:23px" }, pg, p);
+    const a = arrow(svg, `M428 ${y + 50}H486`, "blue", 2.5);
+    const sg = el("g", { opacity: 0 }, svg); el("rect", { x: 492, y, width: 420, height: 100, rx: 14, fill: C.att, stroke: C.attS, "stroke-width": 2 }, sg); el("text", { x: 518, y: y + 58, class: "vlbl", style: "font-size:22px;font-weight:500" }, sg, s);
+    return { pg, a, sg };
+  });
+  return (lt) => gs.forEach((r, k) => { show(r.pg, at(lt, 0.4 + k * 0.8, 0.35)); drawIn(r.a, at(lt, B[1] + 0.2 + k * 0.75, 0.3)); show(r.sg, at(lt, B[1] + 0.4 + k * 0.75, 0.35)); });
+}
+function visEnd(svg, B) {
+  const items = ["Start simple", "Evaluate early", "Chunk wisely", "Iterate on prompts", "Consider hybrid search (BM25 + vectors)"];
+  const gs = items.map((s, i) => { const g = el("g", { opacity: 0 }, svg), y = 30 + i * 84; el("circle", { cx: 50, cy: y + 30, r: 24, fill: C.att, stroke: C.attS, "stroke-width": 2 }, g); el("text", { x: 50, y: y + 38, "text-anchor": "middle", class: "vlbl", style: "fill:#2446c5" }, g, String(i + 1)); el("text", { x: 92, y: y + 39, class: "vlbl", style: "font-size:26px" }, g, s); return g; });
+  el("text", { x: 20, y: 500, class: "vtag", opacity: 0, id: "nextlab" }, svg, "WHAT’S NEXT");
+  const next = ["Re-ranking", "Query transformation", "Agentic RAG", "Multi-modal RAG"].map((s, k) => { const g = el("g", { opacity: 0 }, svg); pill(g, 20 + (k % 2) * 455, 530 + Math.floor(k / 2) * 130, 435, 100, s, k % 2 ? "ffn" : "att", 26); return g; });
+  const lab = svg.querySelector("#nextlab");
+  return (lt) => {
+    gs.forEach((g, i) => show(g, at(lt, 0.4 + i * 0.9, 0.35) * (1 - 0.5 * at(lt, B[1], 0.4))));
+    show(lab, at(lt, B[1] + 0.2, 0.3));
+    next.forEach((g, k) => show(g, at(lt, B[1] + 0.5 + k * 0.6, 0.35)));
+  };
+}
+
+const SCENES = [
+  { kicker: "VIDEO EXPLAINER", title: "RAG, step by step", vis: visIntro, beats: [{ d: 7, cap: "Retrieval-Augmented Generation gives an LLM <strong>the right context from your own data</strong> before it answers." }],
+    pops: () => [0.4, 1.3, 2.2, 3.1, 4.0] },
+  { kicker: "01 · WHY RAG", title: "Grounded answers", vis: visWhy, beats: [
+    { d: 5, cap: "An LLM only knows its training data, which may be <strong>outdated or missing your documents</strong>." },
+    { d: 5.5, cap: "RAG retrieves relevant passages and <strong>puts them in the prompt</strong>, so the answer is grounded and citable." }],
+    pops: (B) => [2.1, B[1] + 2.3] },
+  { kicker: "02 · LOADING", title: "Documents in", vis: visLoad, beats: [
+    { d: 4.5, cap: "LangChain <strong>loaders</strong> read PDFs, text files and CSVs into <code>Document</code> objects." },
+    { d: 5, cap: "Each Document keeps its text plus <strong>metadata</strong> such as source and page number." }],
+    pops: (B) => [0, 1, 2].map((k) => 0.3 + k * 1.1 + 0.9) },
+  { kicker: "03 · TEXT SPLITTING", title: "Chunking", vis: visChunk, beats: [
+    { d: 4.5, cap: "Whole pages are too long and too broad to retrieve, so a splitter <strong>cuts them into chunks</strong>." },
+    { d: 5.5, cap: "<code>chunk_size=1000</code>, <code>chunk_overlap=200</code>: each chunk <strong>repeats the end</strong> of the one before." },
+    { d: 5, cap: "<code>RecursiveCharacterTextSplitter</code> tries paragraphs first, then lines, sentences and words." }],
+    pops: (B) => [0.8, 1.8, 2.8].concat([0, 1, 2, 3].map((k) => B[1] + 0.4 + k * 0.7)) },
+  { kicker: "04 · EMBEDDINGS", title: "Text to vectors", vis: visEmbed, beats: [
+    { d: 4.5, cap: "An embedding model turns each chunk into a <strong>vector</strong> of numbers." },
+    { d: 6.5, cap: "Chunks with similar meaning land <strong>close together</strong> in that vector space." }] },
+  { kicker: "05 · VECTOR STORE", title: "Index once", vis: visStore, beats: [
+    { d: 4.5, cap: "Vectors are stored with their <strong>text and metadata</strong> in a vector database." },
+    { d: 4, cap: "Chroma <strong>persists to disk</strong>: index once, query many times." }] },
+  { kicker: "06 · THE QUERY", title: "Embed the question", vis: visQuery, beats: [
+    { d: 4.5, cap: "At question time, the query is embedded with <strong>the same model</strong>." },
+    { d: 4.5, cap: "It lands in the same space, <strong>near the chunks that discuss it</strong>." }] },
+  { kicker: "07 · RETRIEVAL", title: "Similarity search", vis: visSearch, beats: [
+    { d: 5.5, cap: "The retriever returns the <strong>k = 5 nearest chunks</strong> by vector similarity." },
+    { d: 6, cap: "<strong>MMR</strong> fetches 20 candidates, then keeps 5 that are relevant <em>and</em> diverse." }],
+    pops: (B) => [0, 1, 2, 3, 4].map((n) => 2.3 + n * 0.3) },
+  { kicker: "08 · THE PROMPT", title: "Context in, question in", vis: visPrompt, beats: [
+    { d: 4.5, cap: "<code>format_docs</code> joins the retrieved chunks into <strong>one context string</strong>." },
+    { d: 6.5, cap: "The template adds the question and tells the model to <strong>say so when the answer isn’t there</strong>." }],
+    pops: () => [0, 1, 2, 3, 4].map((k) => 1.8 + k * 0.5) },
+  { kicker: "09 · GENERATION", title: "The RAG chain", vis: visGen, beats: [
+    { d: 4.5, cap: "LangChain pipes it together: <strong>retriever → prompt → llm → parser</strong>." },
+    { d: 5.5, cap: "With temperature 0, the LLM writes an answer <strong>grounded in the retrieved text</strong>." }] },
+  { kicker: "10 · CONVERSATION MEMORY", title: "Follow-up questions", vis: visMemory, beats: [
+    { d: 4.5, cap: "In a chat, follow-ups like “how many?” <strong>depend on earlier turns</strong>." },
+    { d: 5, cap: "<code>RunnableWithMessageHistory</code> stores each session and <strong>injects the history</strong> into the prompt." }] },
+  { kicker: "11 · PITFALLS", title: "What goes wrong", vis: visPitfalls, beats: [
+    { d: 5, cap: "Most RAG problems come from <strong>a handful of places</strong>…" },
+    { d: 5.5, cap: "…and each one has a <strong>known fix</strong>." }],
+    pops: (B) => [0, 1, 2, 3, 4].map((k) => 0.4 + k * 0.8) },
+  { kicker: "TAKEAWAYS", title: "Build it in steps", vis: visEnd, beats: [
+    { d: 5.5, cap: "Start simple and measure. <strong>Chunking</strong> has the biggest impact on retrieval quality." },
+    { d: 6, cap: "Production systems add <strong>re-ranking, query rewriting, agents and multi-modal data</strong>." }],
+    pops: (B) => [0, 1, 2, 3].map((k) => B[1] + 0.5 + k * 0.6) },
+];
+startVideo({ label: "BUILDING RAG APPLICATIONS WITH LANGCHAIN", scenes: SCENES });
+</script>
+</body></html>

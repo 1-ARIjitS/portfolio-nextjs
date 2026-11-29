@@ -1,6 +1,7 @@
 ---
 title: "Understanding the Transformer Architecture: From Math to Code"
 description: "A comprehensive deep dive into the Transformer architecture with full mathematical derivations, intuitive explanations, and PyTorch implementations. Covering self-attention, multi-head attention, positional encodings, and the complete encoder-decoder framework."
+coverImage: "/images/blog-covers/understanding-transformer-architecture.svg"
 date: "2026-01-15"
 tags: ["AI", "Deep Learning", "NLP", "Transformers", "Mathematics"]
 category: "Technical"
@@ -17,6 +18,13 @@ In this post, we'll go through the complete mathematical formulation of the Tran
 <Callout type="info">
 This post assumes familiarity with basic deep learning concepts like neural networks, gradient descent, embedding layers, and linear algebra. If you're new to deep learning, I recommend starting with a foundational course first.
 </Callout>
+
+<figure>
+  <video className="w-full rounded-xl border border-border bg-secondary/40" controls playsInline preload="metadata" poster="/videos/transformer-post-summary-poster.jpg" aria-label="Animated summary of this post: recurrence, embeddings, attention, masking, multi-head attention, feed-forward layers, normalization, positional encoding, the encoder-decoder, training, complexity and modern LLMs">
+    <source src="/videos/transformer-post-summary.mp4" type="video/mp4" />
+  </video>
+  <figcaption className="mt-3 text-center text-sm text-muted-foreground">The whole post in about three minutes, built up step by step: from Q·Kᵀ and softmax to masking, heads and positional encodings.</figcaption>
+</figure>
 
 ## The Problem with Recurrence
 
@@ -115,6 +123,8 @@ $$
 
 Each output row is a weighted combination of all value vectors, where the weights come from the attention distribution.
 
+<AttentionWalkthrough />
+
 ### PyTorch Implementation
 
 ```python
@@ -188,6 +198,8 @@ $$
 where $W^O \in \mathbb{R}^{hd_v \times d_{\text{model}}}$.
 
 In the original paper: $h = 8$, $d_{\text{model}} = 512$, so $d_k = d_v = 64$.
+
+<MultiHeadFigure />
 
 <Callout type="info">
 Why multiple heads? A single attention head with $d_{\text{model}} = 512$ computes one set of attention weights. With 8 heads of dimension 64, the model can capture 8 different types of relationships simultaneously — syntactic structure, semantic similarity, coreference, positional patterns, etc. — at the same computational cost.
@@ -336,6 +348,8 @@ $$
 
 where $pos$ is the position and $i$ is the dimension index. Each dimension corresponds to a sinusoid with a different wavelength, forming a geometric progression from $2\pi$ to $10000 \cdot 2\pi$.
 
+<PositionalEncodingFigure />
+
 <Callout type="tip">
 Why sinusoids? The authors hypothesized that this encoding allows the model to easily learn to attend to relative positions, since for any fixed offset $k$, $PE_{pos+k}$ can be represented as a linear function of $PE_{pos}$. Specifically, there exists a matrix $M_k$ (independent of $pos$) such that $PE_{pos+k} = M_k \cdot PE_{pos}$.
 </Callout>
@@ -381,6 +395,8 @@ The dot product then depends only on $m - n$: $\text{Re}[f_q^* f_k] = g(x_m, x_n
 ## The Complete Transformer Block
 
 A single Transformer encoder block combines everything we've discussed:
+
+<TransformerBlockFigure />
 
 ```python
 class TransformerEncoderBlock(nn.Module):
@@ -453,6 +469,17 @@ $$
 $$
 
 This allows each decoder position to attend over all encoder positions, learning which parts of the input are relevant for generating each output token.
+
+<EncoderDecoderFigure />
+
+To see every block of the original architecture in order, including the residual paths and where cross-attention gets its queries, keys and values, here is a guided walkthrough:
+
+<figure>
+  <video className="w-full rounded-xl border border-border bg-secondary/40" controls playsInline preload="metadata" poster="/videos/transformer-architecture-poster.jpg" aria-label="Animated walkthrough of the Transformer encoder-decoder, highlighting each block from input embedding to output probabilities">
+    <source src="/videos/transformer-architecture.mp4" type="video/mp4" />
+  </video>
+  <figcaption className="mt-3 text-center text-sm text-muted-foreground">Architecture walkthrough: the encoder–decoder from “Attention Is All You Need”, one block at a time.</figcaption>
+</figure>
 
 ## Training: The Loss Function
 

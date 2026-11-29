@@ -9,9 +9,24 @@ interface TableOfContentsProps {
   headings: BlogHeading[];
 }
 
+/* The article skips off-screen layout on first paint (globals.css); lay it all out
+   before any anchor scroll so jumps use real block heights, not placeholders. */
+const settleArticle = () =>
+  document.querySelector("article.prose-katex")?.setAttribute("data-settled", "");
+
 export default function TableOfContents({ headings }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (window.location.hash) {
+      settleArticle();
+      document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+      return;
+    }
+    const timer = setTimeout(settleArticle, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleObserver = useCallback((entries: IntersectionObserverEntry[]) => {
     entries.forEach((entry) => {
@@ -38,6 +53,7 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
   const scrollToHeading = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
+      settleArticle();
       el.scrollIntoView({ behavior: "smooth" });
       setMobileOpen(false);
     }

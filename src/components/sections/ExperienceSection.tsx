@@ -322,13 +322,17 @@ export default function ExperienceSection() {
                 </p>
 
                 <h4 className="label mt-10">Key Achievements</h4>
-                <ul className="mt-3 divide-y divide-border border-y border-border">
+                <ul className="mt-4 space-y-3">
                   {active.achievements.map((achievement) => (
                     <li
                       key={achievement}
-                      className="grid grid-cols-[20px_minmax(0,1fr)] gap-3 py-3.5 text-[0.9875rem] leading-relaxed text-foreground/75"
+                      className="grid grid-cols-[8px_minmax(0,1fr)] items-start gap-3 text-[0.9875rem] leading-relaxed text-foreground/75"
                     >
-                      <span aria-hidden="true" className="mt-[0.8em] h-px w-3 bg-foreground/35" />
+                      <span
+                        aria-hidden="true"
+                        className="mt-[0.72em] h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: active.brand }}
+                      />
                       <span>
                         <Point text={achievement} brand={active.brand} />
                       </span>
