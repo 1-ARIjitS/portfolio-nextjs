@@ -419,23 +419,12 @@ export function ProjectPoster({ id }: { id: string; active?: boolean }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[hsl(var(--plate-ground))]">
       {P && <div className="absolute inset-0" aria-hidden="true"><P /></div>}
-      {/* Phones show the original 4:5 cover. On desktop the frame matches the text column
-          (about 1:1.5 to 1:2.2), so it uses a tall 900×2000 version: the original, untouched in
-          the middle, with the scene extended above and below. Both are lazy, so only one loads. */}
       <Image
-        src={`/images/project-covers/${id}.jpg`}
+        src={`/images/project-covers/${id}-tall.jpg?v=2`}
         alt=""
         fill
-        sizes="90vw"
-        className="relative z-10 object-cover lg:hidden"
-        onError={hide}
-      />
-      <Image
-        src={`/images/project-covers/${id}-tall.jpg`}
-        alt=""
-        fill
-        sizes="40vw"
-        className="relative z-10 hidden object-cover lg:block"
+        sizes="(min-width: 1024px) 40vw, 90vw"
+        className="object-cover"
         onError={hide}
       />
       {id === "revpoints-plus" && (
