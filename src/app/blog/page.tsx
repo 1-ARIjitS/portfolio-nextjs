@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     description:
       "Deep dives on AI, machine learning, engineering, and career lessons by Arijit Samal.",
     type: "website",
-    url: "https://arijit-samal.vercel.app/blog",
+    url: "https://arijitportfolio-sigma.vercel.app/blog",
   },
   alternates: {
     canonical: "/blog",

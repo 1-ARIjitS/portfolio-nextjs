@@ -17,7 +17,7 @@ import {
 } from "@/lib/blog";
 import type { BlogRouteSearchParams } from "@/lib/blog-filters";
 
-const BASE_URL = "https://arijit-samal.vercel.app";
+const BASE_URL = "https://arijitportfolio-sigma.vercel.app";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;

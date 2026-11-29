@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllPostsMeta } from "@/lib/blog";
 
-const BASE_URL = "https://arijit-samal.vercel.app";
+const BASE_URL = "https://arijitportfolio-sigma.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPostsMeta();

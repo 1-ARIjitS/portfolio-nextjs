@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://arijit-samal.vercel.app"),
+  metadataBase: new URL("https://arijitportfolio-sigma.vercel.app"),
   title: "Arijit Samal | Data Scientist & AI Engineer",
   description:
     "Portfolio of Arijit Samal - Data Scientist, AI Engineer, and ML Expert. Explore my journey, projects, and expertise in machine learning, deep learning, and artificial intelligence.",
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://arijit-samal.vercel.app",
+    url: "https://arijitportfolio-sigma.vercel.app",
     siteName: "Arijit Samal Portfolio",
     title: "Arijit Samal | Data Scientist & AI Engineer",
     description:

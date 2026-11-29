@@ -1,6 +1,11 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
-import { getPostBySlug } from "@/lib/blog";
+import { getAllPosts, getPostBySlug } from "@/lib/blog";
+
+// Without this, Next.js builds no per-post image and every /blog/<slug>/opengraph-image is a 404.
+export function generateStaticParams() {
+  return getAllPosts().map((post) => ({ slug: post.slug }));
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-static";
@@ -165,8 +170,8 @@ export default async function BlogOpengraphImage({
             </div>
 
             <div style={{ display: "flex", gap: 20 }}>
-              <div>{post.readingTime} min read</div>
-              <div>{new Date(post.date).getFullYear()}</div>
+              <div style={{ display: "flex" }}>{`${post.readingTime} min read`}</div>
+              <div style={{ display: "flex" }}>{String(new Date(post.date).getFullYear())}</div>
             </div>
           </div>
         </div>
