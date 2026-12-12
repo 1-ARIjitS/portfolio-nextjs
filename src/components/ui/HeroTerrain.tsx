@@ -47,10 +47,18 @@ export default function HeroTerrain() {
       if (e.target === el) return;
       el.dispatchEvent(new PointerEvent(e.type, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }));
     };
-    if (host && matchMedia("(pointer: fine)").matches) {
+    // touch: a tap sends rings out from the finger, which fade after a moment
+    let fade = 0;
+    const tap = (e: PointerEvent) => {
+      el.dispatchEvent(new PointerEvent("pointermove", { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }));
+      clearTimeout(fade);
+      fade = window.setTimeout(() => el.dispatchEvent(new PointerEvent("pointerleave")), 1800);
+    };
+    const fine = matchMedia("(pointer: fine)").matches;
+    if (host && fine) {
       host.addEventListener("pointermove", relay, { passive: true });
       host.addEventListener("pointerleave", relay, { passive: true });
-    }
+    } else if (host) host.addEventListener("pointerdown", tap, { passive: true });
 
     const theme = new MutationObserver(async () => {
       if (!api) return;
@@ -64,6 +72,8 @@ export default function HeroTerrain() {
       removeEventListener("load", kick);
       host?.removeEventListener("pointermove", relay);
       host?.removeEventListener("pointerleave", relay);
+      host?.removeEventListener("pointerdown", tap);
+      clearTimeout(fade);
       theme.disconnect();
       api?.destroy();
     };
