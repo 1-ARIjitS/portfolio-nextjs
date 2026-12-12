@@ -1,3 +1,4 @@
+// Adapted from tasteskill's dot-terrain: the pointer sends ripples through the land (u_mouse, pointer: true).
 // dot-terrain: rolling land drawn as a cloud of points, like a laser scan, seen in perspective and
 // heaving in slow waves. Drawn per pixel: the pixel's ray is intersected with the waved ground (a few
 // fixed-point steps), the ground's slope there is lit from the front left, and the nearest points of
@@ -30,6 +31,18 @@ float dt_wave(vec2 w, float t) {
   h += 0.38 * sin(dot(w, u_dir) * 2.1 + t * 1.7);
   return h; // about -1.3..1.3
 }
+// the pointer's spot on the ground (grid units) and its strength, set in main
+vec2 dt_mw;
+float dt_ms;
+// the land: the slow waves plus rings spreading from the pointer
+float dt_h(vec2 p, float k, float t) {
+  float h = dt_wave(p * k, t);
+  if (dt_ms > 0.001) {
+    float d = length(p - dt_mw);
+    h += dt_ms * exp(-d * 0.1) * (1.1 * sin(d * 0.42 - u_time * 3.2) + 0.55 * exp(-d * d * 0.012)); // gentle: steep rings break the ray solve
+  }
+  return h;
+}
 // waves calm down with distance, which also keeps the ray solve stable near the horizon
 float dt_att(float z, float z0) { return 1.0 / (1.0 + 0.6 * max(z / z0 - 1.0, 0.0)); }
 
@@ -45,6 +58,12 @@ void main() {
   float k = u_waveScale / 13.0;
   float t = u_time * u_speed * 1.5;
 
+  // where the pointer meets the flat ground (no effect above the horizon)
+  float msy = (H - u_mouse.y) - hy;
+  dt_ms = msy > 1.0 ? u_mouse.z : 0.0;
+  float mz = F * camH / max(msy, 1.0);
+  dt_mw = vec2((u_mouse.x - 0.5 * u_res.x) * mz / F, mz);
+
   float sx = gl_FragCoord.x - 0.5 * u_res.x;
   float sy = (H - gl_FragCoord.y) - hy; // px below the horizon
 
@@ -59,15 +78,15 @@ void main() {
     float z = F * camH / sy;
     for (int i = 0; i < 3; i++) {
       float x = sx * z / F;
-      float h = A * dt_att(z, z0) * dt_wave(vec2(x, z) * k, t);
+      float h = A * dt_att(z, z0) * dt_h(vec2(x, z), k, t);
       z = max(F * (camH - h) / sy, 1.0);
     }
     float xw = sx * z / F;
     // the slope there, lit from the front left: 0 in shadow .. 1 fully lit
     float att = A * dt_att(z, z0);
-    float h0 = dt_wave(vec2(xw, z) * k, t);
-    float hx = dt_wave(vec2(xw + 0.7, z) * k, t);
-    float hz2 = dt_wave(vec2(xw, z + 0.7) * k, t);
+    float h0 = dt_h(vec2(xw, z), k, t);
+    float hx = dt_h(vec2(xw + 0.7, z), k, t);
+    float hz2 = dt_h(vec2(xw, z + 0.7), k, t);
     vec3 nrm = normalize(vec3(-(hx - h0) * att / 0.7, 1.0, -(hz2 - h0) * att / 0.7));
     float lit = clamp(dot(nrm, vec3(-0.46, 0.5, -0.73)) * 1.5 - 0.05, 0.0, 1.0);
     // dark grounds: points are light, so the lit side carries them; light grounds: the shaded side
@@ -80,7 +99,7 @@ void main() {
     for (int m = -1; m <= 1; m++) {
       float zr = max(j0 + float(m), 1.0);
       float xr = sx * zr / F;
-      float hr = A * dt_att(zr, z0) * dt_wave(vec2(xr, zr) * k, t);
+      float hr = A * dt_att(zr, z0) * dt_h(vec2(xr, zr), k, t);
       float r = max(0.5 * u_dot * u_dpr * z0 / zr * sizeK, 0.42 * u_dpr);
       float rr = max(r, 0.6);
       float ib = floor(xr);
@@ -179,6 +198,6 @@ export default {
   family: 'pattern',
   params,
   mount(el, { palette, params: given, seed }) {
-    return shader(el, { frag, schema: params, params: given, palette, seed, uniforms, still: 4, fallback });
+    return shader(el, { frag, schema: params, params: given, palette, seed, uniforms, still: 4, fallback, pointer: true });
   },
 };

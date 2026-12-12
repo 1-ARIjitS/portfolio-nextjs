@@ -40,6 +40,18 @@ export default function HeroTerrain() {
     if (document.readyState === "complete") kick();
     else addEventListener("load", kick, { once: true });
 
+    // the layer stays click-through, so the hero hands it the pointer: the land ripples under it
+    const host = el.parentElement;
+    // a non-bubbling copy, so it never climbs back to the host and loops
+    const relay = (e: PointerEvent) => {
+      if (e.target === el) return;
+      el.dispatchEvent(new PointerEvent(e.type, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }));
+    };
+    if (host && matchMedia("(pointer: fine)").matches) {
+      host.addEventListener("pointermove", relay, { passive: true });
+      host.addEventListener("pointerleave", relay, { passive: true });
+    }
+
     const theme = new MutationObserver(async () => {
       if (!api) return;
       const fx = await import(/* webpackIgnore: true */ FX);
@@ -50,6 +62,8 @@ export default function HeroTerrain() {
     return () => {
       dead = true;
       removeEventListener("load", kick);
+      host?.removeEventListener("pointermove", relay);
+      host?.removeEventListener("pointerleave", relay);
       theme.disconnect();
       api?.destroy();
     };
