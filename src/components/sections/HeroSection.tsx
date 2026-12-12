@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { ArrowDown, Award, Download, Github, GraduationCap, Linkedin, Mail } from "lucide-react";
 import RoleHeadline, { type Role } from "@/components/ui/WordRoll";
+import CursorSpotlight from "@/components/ui/CursorSpotlight";
+import HeroTerrain from "@/components/ui/HeroTerrain";
 
 const socialLinks = [
   {
@@ -48,6 +50,9 @@ export default function HeroSection() {
       aria-labelledby="hero-title"
       className="relative overflow-clip bg-background"
     >
+      <HeroTerrain />
+      <CursorSpotlight />
+
       {/* The typographic grid, shown faintly behind the hero only */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="wrap h-full">
