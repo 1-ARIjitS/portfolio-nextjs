@@ -13,10 +13,10 @@ const colours = {
   "--fx-accent": "hsl(var(--primary))",
 } as React.CSSProperties;
 
-/* A laser-scan point-cloud landscape heaving in slow waves under the hero (tasteskill's dot-terrain). It mounts
-   once the page is idle, so it never delays the first paint; fx.js gives it a still frame under reduced motion
-   and a CSS stand-in without WebGL. */
-export default function HeroTerrain() {
+/* The whole hero as a field of dots that behaves like water (public/fx/ripple-field): slow waves, and rings that
+   spread from the pointer or a tap. It mounts once the page is idle, so it never delays the first paint; fx.js
+   gives it a still frame under reduced motion and a CSS stand-in without WebGL. */
+export default function HeroField() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,9 +28,11 @@ export default function HeroTerrain() {
     const start = async () => {
       const fx = await import(/* webpackIgnore: true */ FX);
       if (dead) return;
-      api = await fx.mount(el, "dot-terrain", {
+      const wide = matchMedia("(min-width: 1024px)").matches;
+      api = await fx.mount(el, "ripple-field", {
         palette: fx.readPalette(el),
-        params: { horizon: 0.5, spacing: 15, dot: 2.6, amplitude: 0.16, speed: 0.06, opacity: 0.8, fog: 0.5, haze: 0.25, calm: 0.85, calmX: 0.26, calmY: 0.5 },
+        // the quiet zone sits under the words: left on desktop, top on phones (text above the portrait)
+        params: wide ? { calmX: 0.3, calmY: 0.45 } : { calmX: 0.5, calmY: 0.3, spacing: 18 },
         seed: 11,
       });
       if (dead) api?.destroy();
@@ -40,7 +42,7 @@ export default function HeroTerrain() {
     if (document.readyState === "complete") kick();
     else addEventListener("load", kick, { once: true });
 
-    // the layer stays click-through, so the hero hands it the pointer: the land ripples under it
+    // the layer stays click-through, so the hero hands it the pointer: the field ripples under it
     const host = el.parentElement;
     // a non-bubbling copy, so it never climbs back to the host and loops
     const relay = (e: PointerEvent) => {
@@ -79,5 +81,5 @@ export default function HeroTerrain() {
     };
   }, []);
 
-  return <div ref={ref} aria-hidden="true" style={colours} className="hero-terrain" />;
+  return <div ref={ref} aria-hidden="true" style={colours} className="hero-field" />;
 }
