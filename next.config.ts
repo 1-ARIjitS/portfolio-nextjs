@@ -10,17 +10,19 @@ const nextConfig: NextConfig = {
     // same name, run `vercel cache invalidate --srcimg <path>`.
     minimumCacheTTL: 2678400,
   },
-  // public/ files are served with max-age=0, so every visit re-checked ~40 icons. Cache for an hour,
-  // then serve from cache while refreshing in the background.
+  // public/ files are served with max-age=0, so every visit re-checked ~40 icons. Cache for a week, then
+  // serve from cache while refreshing in the background (names are not hashed, so not immutable).
   async headers() {
-    return ["/icons/:path*", "/logos/:path*", "/images/:path*", "/videos/:path*"].map((source) => ({
+    return ["/icons/:path*", "/logos/:path*", "/images/:path*", "/videos/:path*", "/fx/:path*"].map((source) => ({
       source,
-      headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" }],
+      headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
     }));
   },
   // Enable experimental optimizations
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
+    // the one small Tailwind sheet goes into the HTML, so the first paint waits on no CSS request
+    inlineCss: true,
   },
 };
 

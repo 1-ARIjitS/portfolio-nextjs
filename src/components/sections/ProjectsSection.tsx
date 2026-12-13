@@ -253,7 +253,7 @@ export default function ProjectsSection() {
   };
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className="section">
+    <section id="projects" aria-labelledby="projects-title" className="section ground-ink">
       <div className="wrap">
         <SectionHeader
           id="projects-title"

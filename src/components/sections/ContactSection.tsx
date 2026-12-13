@@ -1,16 +1,13 @@
 import Image from "next/image";
 import {
   ArrowUpRight,
-  Award,
-  Github,
-  GraduationCap,
-  Linkedin,
   Mail,
   MapPin,
   Phone,
 } from "lucide-react";
 import SectionHeader from "@/components/ui/SectionHeader";
 import ContactForm from "@/components/sections/ContactForm";
+import SocialLinks from "@/components/ui/SocialLinks";
 
 const contactInfo = [
   {
@@ -30,29 +27,6 @@ const contactInfo = [
     label: "Location",
     value: "Dubai, UAE",
     href: "https://maps.google.com?q=Dubai,UAE",
-  },
-];
-
-const socialLinks = [
-  {
-    name: "GitHub",
-    href: "https://github.com/1-ARIjitS",
-    icon: Github,
-  },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/arijit-samal1",
-    icon: Linkedin,
-  },
-  {
-    name: "Google Scholar",
-    href: "https://scholar.google.com/citations?user=ePzEMRMAAAAJ&hl=en&authuser=1",
-    icon: GraduationCap,
-  },
-  {
-    name: "Devpost",
-    href: "https://devpost.com/arijits19",
-    icon: Award,
   },
 ];
 
@@ -103,25 +77,7 @@ export default function ContactSection() {
 
             <div className="mt-8 border-t border-border pt-8 lg:mt-auto">
             <h4 className="label">Connect with me</h4>
-            <ul className="mt-3 flex gap-2" aria-label="Profiles">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-                return (
-                  <li key={social.name}>
-                    <a
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-icon"
-                      aria-label={social.name}
-                      title={social.name}
-                    >
-                      <Icon strokeWidth={1.6} aria-hidden="true" />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <SocialLinks email={false} className="mt-3" />
             </div>
           </div>
 

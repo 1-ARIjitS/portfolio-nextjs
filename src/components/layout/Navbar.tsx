@@ -117,9 +117,9 @@ export default function Navbar() {
                   navigateToSection("#home");
                 }
               }}
-              className="whitespace-nowrap text-[1.125rem] font-semibold tracking-[-0.01em] text-foreground"
+              className="wordmark whitespace-nowrap font-heading text-[2rem] leading-none text-foreground"
             >
-              ARIJIT<span className="text-primary">.</span>
+              ARIJIT<span className="text-signal">.</span>
             </Link>
 
             {/* Desktop links */}
@@ -136,17 +136,17 @@ export default function Navbar() {
                       }}
                       aria-current={active ? "location" : undefined}
                       className={cn(
-                        "group relative inline-flex h-10 items-center px-3 text-[0.875rem] transition-colors duration-150",
-                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                        "group relative inline-flex h-10 items-center px-3 text-[0.9375rem] font-medium tracking-[-0.005em] transition-colors duration-150",
+                        active ? "text-foreground" : "text-foreground/70 hover:text-foreground"
                       )}
                     >
                       {item.name}
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute inset-x-3 bottom-1.5 h-px origin-left transition-transform duration-200 ease-crisp",
+                          "absolute inset-x-3 bottom-1 h-[2px] origin-left transition-transform duration-200 ease-crisp",
                           active
-                            ? "scale-x-100 bg-primary"
+                            ? "scale-x-100 bg-signal"
                             : "scale-x-0 bg-foreground/40 group-hover:scale-x-100"
                         )}
                       />
@@ -163,13 +163,13 @@ export default function Navbar() {
                 prefetch
                 aria-current={isBlogPage ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] transition-colors duration-150",
+                  "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[0.9375rem] font-medium tracking-[-0.005em] transition-colors duration-150",
                   isBlogPage
                     ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    : "text-foreground/70 hover:bg-secondary hover:text-foreground"
                 )}
               >
-                <PenLine className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" />
+                <PenLine className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 Blogs
               </Link>
 
@@ -187,7 +187,7 @@ export default function Navbar() {
               <a
                 href="/resume/ARIJIT_RESUME.pdf"
                 download="Arijit_Samal_Resume.pdf"
-                className="btn-primary h-10 px-4 text-[0.875rem]"
+                className="btn-primary h-10 px-4 text-[0.9375rem]"
               >
                 <Download strokeWidth={1.6} aria-hidden="true" />
                 Download CV
@@ -262,7 +262,7 @@ export default function Navbar() {
                       )}
                     >
                       {item.name}
-                      {active && <span className="h-px w-8 bg-primary" aria-hidden="true" />}
+                      {active && <span className="h-px w-8 bg-signal" aria-hidden="true" />}
                     </Link>
                   </m.li>
                 );

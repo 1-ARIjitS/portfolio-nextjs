@@ -1,7 +1,6 @@
 import { Download } from "lucide-react";
 import SectionHeader from "@/components/ui/SectionHeader";
 import SkillGraph from "@/components/sections/SkillGraph";
-import ReadingHighlight from "@/components/ui/ReadingHighlight";
 
 const Em = ({ children }: { children: React.ReactNode }) => (
   <span className="font-medium text-foreground">{children}</span>
@@ -33,8 +32,8 @@ export default function AboutSection() {
           </div>
 
           <div className="lg:col-span-8">
-            <ReadingHighlight className="space-y-7 text-[1.125rem] leading-[1.75] text-foreground/75 lg:text-[1.3125rem] lg:leading-[1.7]">
-              <p className="first-letter:float-left first-letter:mr-2.5 first-letter:mt-[0.02em] first-letter:font-[family-name:var(--font-display)] first-letter:text-[4.4em] first-letter:leading-[0.76] first-letter:text-primary">
+            <div className="space-y-7 text-[1.125rem] leading-[1.75] text-foreground/75 lg:text-[1.3125rem] lg:leading-[1.7]">
+              <p className="first-letter:float-left first-letter:mr-2.5 first-letter:mt-[0.02em] first-letter:font-[family-name:var(--font-display)] first-letter:text-[4.4em] first-letter:leading-[0.76] first-letter:text-signal">
                 Results-driven data scientist with expertise in <Em>big data</Em>,{" "}
                 <Em>machine learning</Em>, <Em>deep learning</Em>, and <Em>Gen-AI</Em>.
                 Proficient in Python, Big data technologies, PyTorch, and LLMs with a strong
@@ -54,7 +53,7 @@ export default function AboutSection() {
                 <Em>open-source projects</Em>, showcasing strong problem-solving, collaborative,
                 and analytical skills with a commitment to innovate and impact using data science.
               </p>
-            </ReadingHighlight>
+            </div>
 
             <div className="mt-10 lg:hidden">
               <a

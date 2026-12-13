@@ -1,5 +1,7 @@
-/* Hallmark · v2.0.0 · redesign: full · direction: custom, editorial-typographic (Instrument Serif display over Instrument Sans text, clean paper and blue-black ink, one cobalt accent, hairline rules, faint column guides) · copy: verbatim · genre: editorial · signature: the serif role reel in the hero, the live skill graph of real logos, and a geometric poster for every project */
-/* critique: chrome stays quiet (ink, paper, hairlines, one accent); richness lives in the portrait, the skill graph and the project posters (their own five-colour set); serif heads one weight, one colour; motion is entrance-once, hover answers, and lines drawn by scroll */
+/* Hallmark · v2.0.0 · redesign: full · direction: custom, editorial-typographic (Instrument Serif display over Instrument Sans text, off-white paper and blue-black ink, one ultramarine signal used rarely, one ink chapter, hairline rules, faint column guides) · copy: verbatim · genre: editorial · signature: the ultramarine full stop and role word, the live skill graph of real logos, and a plate for every project */
+/* critique: chrome stays quiet (ink on paper, hairlines); one accent, ultramarine, marks the role word, the logo stop, the active link and the selected role; everything else is steps of ink; buttons stay ink; serif heads one weight; motion is entrance-once, hover answers, lines drawn by scroll */
+/* waive 7b: cards are pure white on a 96% paper ground so the alternating sections separate in light mode; the white logo plate stays white so marks keep their own ground */
+/* waive 24b: control paddings (22px buttons, 10-12px chips, 8x14 skip link) are tuned to the type; kept so every control keeps its size */
 /* waive 13: the About narrative and project write-ups are the owner's words, kept verbatim */
 
 @tailwind base;
@@ -9,50 +11,50 @@
 /* ───────────────────────── Tokens ───────────────────────── */
 @layer base {
   :root {
-    /* neutrals: clean paper, blue-black ink */
-    --background: 60 9% 96.5%;
-    --foreground: 224 24% 10%;
+    /* off-white paper and blue-black ink */
+    --background: 60 15.8% 96.3%;
+    --foreground: 240 8.1% 7.3%;
     --card: 0 0% 100%;
-    --card-foreground: 224 24% 10%;
+    --card-foreground: 240 8.1% 7.3%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 24% 10%;
-    --secondary: 60 6% 92%;
-    --secondary-foreground: 224 20% 15%;
-    --muted: 60 6% 92%;
-    --muted-foreground: 222 9% 38%;
-    --accent: 60 6% 89%;
-    --accent-foreground: 224 24% 10%;
-    --border: 60 5% 85%;
-    --input: 60 5% 79%;
+    --popover-foreground: 240 8.1% 7.3%;
+    --secondary: 60 10.5% 92.5%;
+    --secondary-foreground: 240 8.1% 7.3%;
+    --muted: 60 10.5% 92.5%;
+    --muted-foreground: 233 5% 35.1%;
+    --accent: 60 9.4% 89.6%;
+    --accent-foreground: 240 8.1% 7.3%;
+    --border: 60 9.4% 87.5%;
+    --input: 60 7.2% 81%;
 
-    /* one accent: cobalt ink */
-    --primary: 229 70% 46%;
+    /* buttons are ink; the one colour is the signal (ultramarine), used rarely */
+    --primary: 240 8.1% 7.3%;
     --primary-foreground: 0 0% 100%;
-    --ring: 229 70% 50%;
+    --ring: 240 8.1% 7.3%;
 
     /* semantic, toned to the palette */
-    --success: 152 55% 29%;
+    --success: 234 69.7% 50.8%;
     --success-foreground: 150 40% 97%;
     --destructive: 4 70% 46%;
     --destructive-foreground: 0 0% 98%;
 
-    --shadow: 224 40% 12%;
+    --shadow: 240 20% 8%;
     --radius: 12px;
 
-    /* poster colours: only inside the project artworks, the same in both themes */
+    /* skill categories: one hue each (ultramarine, coral, amber, teal); the only multi-colour on the site, because each colour names a group */
     --poster-ink: 224 26% 12%;
     --poster-paper: 42 33% 94%;
-    --poster-cobalt: 229 70% 46%;
-    --poster-ochre: 40 78% 55%;
-    --poster-coral: 12 79% 58%;
-    --poster-sage: 140 20% 62%;
+    --poster-cobalt: 234 70% 52%;
+    --poster-ochre: 38 92% 46%;
+    --poster-coral: 8 78% 56%;
+    --poster-sage: 172 62% 33%;
     --poster-mist: 220 34% 89%;
 
     /* project plates: one series, the same in both themes */
-    --plate-ground: 226 30% 9%;
-    --plate-line: 40 20% 92%;
-    --plate-accent: 228 100% 74%;
-    --plate-warm: 40 85% 62%;
+    --plate-ground: 240 8.1% 7.3%;
+    --plate-line: 60 5% 92.2%;
+    --plate-accent: 234 100% 77.5%;
+    --plate-warm: 233 6% 72%;
 
     /* photo band: ink scrim and paper type, the same in both themes */
     --band-ink: 210 30% 6%;
@@ -71,41 +73,84 @@
     --dur-enter: 260ms;
 
     --nav-h: 64px;
+
+    --signal: 234 69.7% 50.8%;
+    --signal-ink: 0 0% 100%;
+
+    /* logos keep their own white plate in both themes */
+    --logo-paper: 0 0% 100%;
   }
 
   .dark {
-    /* neutrals: ink night */
-    --background: 228 22% 6%;
-    --foreground: 40 12% 92%;
-    --card: 228 18% 9%;
-    --card-foreground: 40 12% 92%;
-    --popover: 228 18% 9%;
-    --popover-foreground: 40 12% 92%;
-    --secondary: 228 16% 12.5%;
-    --secondary-foreground: 40 10% 86%;
-    --muted: 228 16% 12.5%;
-    --muted-foreground: 225 8% 63%;
-    --accent: 228 15% 15%;
-    --accent-foreground: 40 12% 92%;
-    --border: 228 13% 18%;
-    --input: 228 12% 23%;
+    /* ink night */
+    --background: 225 12.5% 6.3%;
+    --foreground: 60 5% 92.2%;
+    --card: 228 10.2% 9.6%;
+    --card-foreground: 60 5% 92.2%;
+    --popover: 228 10.2% 9.6%;
+    --popover-foreground: 60 5% 92.2%;
+    --secondary: 230 9.7% 12.2%;
+    --secondary-foreground: 60 5% 86%;
+    --muted: 230 9.7% 12.2%;
+    --muted-foreground: 233 4.7% 62.2%;
+    --accent: 232 10.5% 14.9%;
+    --accent-foreground: 60 5% 92.2%;
+    --border: 232 9.5% 16.5%;
+    --input: 233 8.1% 21.8%;
 
-    --primary: 228 100% 77%;
-    --primary-foreground: 230 50% 12%;
-    --ring: 228 100% 77%;
+    --primary: 60 5% 92.2%;
+    --primary-foreground: 225 12.5% 6.3%;
+    --ring: 234 100% 77.5%;
 
-    --success: 158 46% 54%;
+    --success: 234 100% 77.5%;
     --success-foreground: 160 60% 8%;
     --destructive: 2 70% 64%;
     --destructive-foreground: 0 0% 8%;
 
-    --shadow: 210 60% 2%;
+    --shadow: 0 0% 0%;
+    /* skill categories: one hue each, a lighter step on the dark ground */
+    --poster-cobalt: 234 100% 74%;
+    --poster-coral: 8 90% 66%;
+    --poster-ochre: 40 95% 58%;
+    --poster-sage: 170 55% 50%;
+    --code-bg: 225 12% 5%;
+    --signal: 234 100% 77.5%;
+    --signal-ink: 225 12.5% 6.3%;
 
     --chart-1: 172 50% 55%;
     --chart-2: 210 60% 62%;
     --chart-3: 40 70% 60%;
     --chart-4: 2 64% 64%;
     --chart-5: 210 9% 62%;
+  }
+
+  /* The ink chapter (Projects): re-points the tokens, so every component inside follows; it lifts a step
+     in dark mode to part from the page. */
+  .ground-ink {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  .ground-ink {
+    --background: 240 8.1% 7.3%;
+    --foreground: 60 5% 92.2%;
+    --card: 230 10.3% 11.4%;
+    --card-foreground: 60 5% 92.2%;
+    --secondary: 230 9.7% 12.2%;
+    --muted: 230 9.7% 12.2%;
+    --muted-foreground: 233 4.7% 62.2%;
+    --accent: 232 10.5% 14.9%;
+    --border: 232 8.7% 18%;
+    --input: 233 8.1% 21.8%;
+    --primary: 60 5% 92.2%;
+    --primary-foreground: 240 8.1% 7.3%;
+    --ring: 234 100% 77.5%;
+    --signal: 234 100% 77.5%;
+    --success: 234 100% 77.5%;
+  }
+  .dark .ground-ink {
+    --background: 228 10.2% 9.6%;
+    --card: 230 9.7% 12.2%;
+    --border: 232 9.5% 18.5%;
   }
 }
 
@@ -242,6 +287,15 @@
   .section {
     position: relative;
     padding-block: 88px;
+  }
+  /* the nav wordmark: the display serif has one weight, so a hairline of its own colour thickens the strokes */
+  .wordmark {
+    -webkit-text-stroke: 0.55px currentColor;
+    letter-spacing: -0.005em;
+  }
+  /* the alternating sections (white in light mode, a lifted step in dark) part from the page with a hairline */
+  .section.bg-card {
+    border-block: 1px solid hsl(var(--border));
   }
   @media (min-width: 1024px) {
     .section {
@@ -451,6 +505,57 @@
     height: 18px;
   }
 
+  /* The hero's one main action carries the accent; the other answers in it on hover */
+  .btn-accent {
+    background: hsl(var(--signal));
+    color: hsl(var(--signal-ink));
+  }
+  .btn-accent:hover {
+    background: hsl(var(--signal));
+    color: hsl(var(--signal-ink));
+    box-shadow: 0 12px 28px -14px hsl(var(--shadow) / 0.5);
+  }
+  .btn-accent-outline:hover {
+    border-color: hsl(var(--signal));
+    color: hsl(var(--signal));
+  }
+
+  /* Profile buttons (SocialLinks): round line icons; on hover the ring firms up, the icon grows and its
+     stroke thickens, no colour change; a press pushes in */
+  .social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    color: hsl(var(--foreground) / 0.85);
+    border: 1.5px solid hsl(var(--foreground) / 0.22);
+    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease),
+      box-shadow var(--dur-base) var(--ease);
+  }
+  .social-link svg {
+    width: 20px;
+    height: 20px;
+    transition: stroke-width var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+  }
+  .social-link:hover {
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--foreground) / 0.7);
+    background: hsl(var(--card));
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -16px hsl(var(--shadow) / 0.6);
+  }
+  .social-link:hover svg {
+    stroke-width: 2.5;
+    transform: scale(1.1);
+  }
+  .social-link:active {
+    transform: translateY(0) scale(0.94);
+    transition-duration: 60ms;
+  }
+
   /* Links: an underline that draws */
   .link-draw {
     background-image: linear-gradient(currentColor, currentColor);
@@ -491,7 +596,7 @@
     position: relative;
     flex-shrink: 0;
     border-radius: 10px;
-    background: #ffffff;
+    background: hsl(var(--logo-paper));
     border: 1px solid hsl(var(--border));
     overflow: hidden;
   }
@@ -505,8 +610,8 @@
     );
     background-size: calc(100% / 6) 100%;
     border-right: 1px solid hsl(var(--foreground) / 0.055);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 70%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 70%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, hsl(var(--foreground)) 18%, hsl(var(--foreground)) 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, hsl(var(--foreground)) 18%, hsl(var(--foreground)) 70%, transparent 100%);
   }
 
   /* Code Blocks (rehype-pretty-code + Shiki dual-theme) */
@@ -527,7 +632,7 @@
   }
 
   .dark figure[data-rehype-pretty-code-figure] pre {
-    background: hsl(210 28% 7.5%) !important;
+    background: hsl(var(--code-bg)) !important;
   }
 
   figure[data-rehype-pretty-code-figure] pre > code {
@@ -600,6 +705,23 @@
   }
 }
 
+/* Hero: the point-cloud landscape (HeroTerrain), fading out toward the top so the words stay clear; the mask
+   reads only alpha, so the opaque stop is any token colour. */
+@layer components {
+  .hero-terrain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* a soft clearing under "Scroll Down" at the bottom centre */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 30%, hsl(var(--foreground)) 72%),
+      radial-gradient(150px 56px at 50% calc(100% - 58px), transparent 35%, hsl(var(--foreground)) 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent 30%, hsl(var(--foreground)) 72%),
+      radial-gradient(150px 56px at 50% calc(100% - 58px), transparent 35%, hsl(var(--foreground)) 100%);
+    mask-composite: intersect;
+  }
+}
+
 /* ───────────────────────── Motion ─────────────────────────
    Restrained: the hero enters once on load; section heads rise once as they
    enter (CSS scroll timelines, no JS); hairlines and the education route draw
@@ -630,14 +752,6 @@
     }
     to {
       opacity: 1;
-    }
-  }
-  @keyframes enter-unveil {
-    from {
-      clip-path: inset(100% 0 0 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
     }
   }
   @keyframes enter-settle {
@@ -685,10 +799,6 @@
     .enter-line {
       display: block;
       animation: enter-line 280ms var(--ease) both;
-      animation-delay: calc(var(--d, 0ms) * 0.4);
-    }
-    .enter-unveil {
-      animation: enter-unveil 320ms var(--ease) both;
       animation-delay: calc(var(--d, 0ms) * 0.4);
     }
     .enter-settle {
@@ -750,25 +860,6 @@
         animation-range: entry 15% cover 50%;
       }
     }
-  }
-
-  /* Hero: the ripple field (HeroField) covers the whole first section, behind the words and portrait. */
-  .hero-field {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  /* About: words light from grey to ink as they are read (ReadingHighlight adds .rh-on and the spans). */
-  .rh-on .rh-w {
-    color: hsl(var(--foreground) / 0.3);
-    transition: color 220ms var(--ease);
-  }
-  .rh-on .rh-w.is-on {
-    color: hsl(var(--foreground) / 0.82);
-  }
-  .rh-on .font-medium .rh-w.is-on {
-    color: hsl(var(--primary));
   }
 
   .tabular-nums {

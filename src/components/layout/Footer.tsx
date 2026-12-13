@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Award, Github, GraduationCap, Linkedin, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import SocialLinks from "@/components/ui/SocialLinks";
 
 const navigation = [
   { name: "Home", href: "#home" },
@@ -12,34 +13,6 @@ const navigation = [
   { name: "Publications", href: "#publications" },
   { name: "Projects", href: "#projects" },
   { name: "Contact", href: "#contact" },
-];
-
-const socialLinks = [
-  {
-    name: "GitHub",
-    href: "https://github.com/1-ARIjitS",
-    icon: Github,
-  },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/arijit-samal1",
-    icon: Linkedin,
-  },
-  {
-    name: "Google Scholar",
-    href: "https://scholar.google.com/citations?user=ePzEMRMAAAAJ&hl=en&authuser=1",
-    icon: GraduationCap,
-  },
-  {
-    name: "Devpost",
-    href: "https://devpost.com/arijits19",
-    icon: Award,
-  },
-  {
-    name: "Email",
-    href: "mailto:arijit.samal@revolut.com",
-    icon: Mail,
-  },
 ];
 
 export default function Footer() {
@@ -92,26 +65,7 @@ export default function Footer() {
           {/* Connect */}
           <div className="md:col-span-4">
             <h4 className="label">Connect</h4>
-            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Profiles">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-                const external = social.href.startsWith("http");
-                return (
-                  <li key={social.name}>
-                    <a
-                      href={social.href}
-                      target={external ? "_blank" : undefined}
-                      rel={external ? "noopener noreferrer" : undefined}
-                      className="btn-icon"
-                      aria-label={social.name}
-                      title={social.name}
-                    >
-                      <Icon strokeWidth={1.6} aria-hidden="true" />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <SocialLinks className="mt-4" />
 
             <div className="mt-6 space-y-2.5 text-[0.9375rem] text-foreground/80">
               <a
@@ -141,7 +95,7 @@ export default function Footer() {
           aria-hidden="true"
           className="reveal mt-16 select-none whitespace-nowrap font-[family-name:var(--font-display)] text-[clamp(4.5rem,21vw,17.5rem)] leading-[0.8] tracking-[-0.045em] text-foreground lg:mt-20"
         >
-          ARIJIT<span className="text-primary">.</span>
+          ARIJIT<span className="text-signal">.</span>
         </p>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-border py-6 text-sm text-muted-foreground sm:flex-row sm:items-center">

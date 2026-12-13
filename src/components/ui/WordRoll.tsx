@@ -101,7 +101,7 @@ export default function RoleHeadline({ roles, hold = 1700, delays = [40, 90] }: 
           <span className="relative inline-block overflow-hidden align-top" style={{ height: `${LINE}em` }}>
             <span
               className={cn(
-                "block will-change-transform",
+                "block text-signal will-change-transform",
                 animate && "transition-transform [transition-duration:700ms] ease-crisp"
               )}
               style={{ transform: `translateY(${-index * LINE}em)` }}

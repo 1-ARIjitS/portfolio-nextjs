@@ -1,35 +1,8 @@
 import Image from "next/image";
-import { ArrowDown, Award, Download, Github, GraduationCap, Linkedin, Mail } from "lucide-react";
+import { ArrowDown, Download, Mail } from "lucide-react";
 import RoleHeadline, { type Role } from "@/components/ui/WordRoll";
-import HeroField from "@/components/ui/HeroField";
-
-const socialLinks = [
-  {
-    name: "GitHub",
-    href: "https://github.com/1-ARIjitS",
-    icon: Github,
-  },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/arijit-samal1",
-    icon: Linkedin,
-  },
-  {
-    name: "Google Scholar",
-    href: "https://scholar.google.com/citations?user=ePzEMRMAAAAJ&hl=en&authuser=1",
-    icon: GraduationCap,
-  },
-  {
-    name: "Devpost",
-    href: "https://devpost.com/arijits19",
-    icon: Award,
-  },
-  {
-    name: "Email",
-    href: "mailto:arijit.samal@revolut.com",
-    icon: Mail,
-  },
-];
+import HeroTerrain from "@/components/ui/HeroTerrain";
+import SocialLinks from "@/components/ui/SocialLinks";
 
 const techStack = ["ML", "AI", "NLP", "DL", "Gen-AI", "LLM", "Big Data"];
 
@@ -49,7 +22,7 @@ export default function HeroSection() {
       aria-labelledby="hero-title"
       className="relative overflow-clip bg-background"
     >
-      <HeroField />
+      <HeroTerrain />
 
       {/* The typographic grid, shown faintly behind the hero only */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -69,14 +42,14 @@ export default function HeroSection() {
             <div className="mt-9 max-w-[33rem] lg:mt-11">
               <div className="h-px bg-foreground/15 enter-rule" style={delay(60)} aria-hidden="true" />
               <p
-                className="enter flex flex-wrap items-center gap-x-3 gap-y-1 py-4 text-[1.0625rem] text-foreground/85"
+                className="enter flex flex-wrap items-center gap-x-3 gap-y-1 py-4 text-[1.0625rem] font-medium text-foreground/85"
                 style={delay(210)}
               >
                 {techStack.map((tech, index) => (
                   <span key={tech} className="inline-flex items-center gap-3 whitespace-nowrap">
-                    <span>{tech}</span>
+                    <span className="transition-colors duration-150 hover:text-signal">{tech}</span>
                     {index < techStack.length - 1 && (
-                      <span className="text-foreground/25" aria-hidden="true">
+                      <span className="text-signal/50" aria-hidden="true">
                         /
                       </span>
                     )}
@@ -87,47 +60,27 @@ export default function HeroSection() {
             </div>
 
             <div className="enter mt-9 flex flex-col gap-3 xs:flex-row" style={delay(250)}>
-              <a href="mailto:arijit.samal@revolut.com" className="btn-primary">
+              <a href="mailto:arijit.samal@revolut.com" className="btn-primary btn-accent">
                 <Mail strokeWidth={1.6} aria-hidden="true" />
                 Hire Me
               </a>
               <a
                 href="/resume/ARIJIT_RESUME.pdf"
                 download="Arijit_Samal_Resume.pdf"
-                className="btn-secondary"
+                className="btn-secondary btn-accent-outline"
               >
                 <Download strokeWidth={1.6} aria-hidden="true" />
                 Download CV
               </a>
             </div>
 
-            <ul className="enter mt-8 flex flex-wrap gap-2" style={delay(290)} aria-label="Profiles">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-                const external = social.href.startsWith("http");
-                return (
-                  <li key={social.name}>
-                    <a
-                      href={social.href}
-                      target={external ? "_blank" : undefined}
-                      rel={external ? "noopener noreferrer" : undefined}
-                      className="btn-icon"
-                      aria-label={social.name}
-                      title={social.name}
-                    >
-                      <Icon strokeWidth={1.6} aria-hidden="true" />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <SocialLinks className="enter mt-8" style={delay(290)} />
           </div>
 
           {/* Portrait */}
           <div className="min-w-0 lg:col-span-5">
             <div
-              className="enter-unveil relative mx-auto aspect-[4/5] w-full max-w-[380px] overflow-hidden rounded-[6px] bg-secondary sm:max-w-[420px] lg:max-w-none"
-              style={delay(60)}
+              className="relative mx-auto aspect-[4/5] w-full max-w-[380px] overflow-hidden rounded-[6px] bg-secondary sm:max-w-[420px] lg:max-w-none"
             >
               <Image
                 src="/images/portrait.webp"

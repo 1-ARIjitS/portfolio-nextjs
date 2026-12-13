@@ -16,8 +16,6 @@ interface Role {
   logo: string;
   /** a wordmark wider than tall */
   logoWide?: boolean;
-  /** the brand's own colour, used for one hairline and the team tags */
-  brand: string;
   company: string;
   position?: string;
   period: string;
@@ -33,7 +31,6 @@ const experienceData: Role[] = [
   {
     id: "revolut",
     logo: "/logos/revolut.svg",
-    brand: "#0075EB",
     company: "Revolut",
     position: "Data Scientist",
     period: "2026 – Present",
@@ -52,7 +49,6 @@ const experienceData: Role[] = [
     id: "cfm",
     logo: "/logos/cfm.svg",
     logoWide: true,
-    brand: "#4D87A0",
     company: "Capital Fund Management (CFM)",
     position: "Data Scientist",
     period: "March 2025 – February 2026",
@@ -82,7 +78,6 @@ const experienceData: Role[] = [
   {
     id: "mobilitydb",
     logo: "/logos/mobilitydb.png",
-    brand: "#4C8BCB",
     company: "MobilityDB",
     position: "Open Source Developer",
     period: "July – September 2024",
@@ -103,7 +98,6 @@ const experienceData: Role[] = [
     id: "htl",
     logo: "/logos/unb.png",
     logoWide: true,
-    brand: "#D62B26",
     company: "Health Technologies Lab (HTL), IBME, University of New Brunswick (UNB)",
     position: "Deep Learning Researcher",
     period: "May – October 2023",
@@ -131,14 +125,13 @@ const experienceData: Role[] = [
 ];
 
 /** "Team: what was built" → the team set in full ink, the rest as written. */
-function Point({ text, brand }: { text: string; brand: string }) {
+function Point({ text }: { text: string }) {
   const m = text.match(/^([A-Z][A-Za-z ]{1,24}): (.+)$/);
   if (!m) return <>{withFigures(text)}</>;
   return (
     <>
       <span
-        className="mb-1.5 inline-flex h-6 items-center rounded-full border px-2.5 text-[0.75rem] font-medium text-foreground"
-        style={{ borderColor: `${brand}66`, background: `${brand}14` }}
+        className="mb-1.5 inline-flex h-6 items-center rounded-full border border-signal/40 bg-signal/[0.08] px-2.5 text-[0.75rem] font-medium text-foreground"
       >
         {m[1]}
       </span>
@@ -228,10 +221,9 @@ export default function ExperienceSection() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute -left-px top-0 hidden h-full w-[2px] origin-top transition-transform duration-300 ease-crisp lg:block",
+                      "absolute -left-px top-0 hidden h-full w-[2px] origin-top bg-signal transition-transform duration-300 ease-crisp lg:block",
                       selected ? "scale-y-100" : "scale-y-0"
                     )}
-                    style={{ background: exp.brand }}
                   />
                   <span className="flex items-start gap-4">
                   <span
@@ -284,8 +276,8 @@ export default function ExperienceSection() {
                 transition={T_BASE}
                 className="surface-card relative overflow-hidden p-6 sm:p-8 lg:p-10"
               >
-                {/* the brand's colour, once, as a hairline across the top */}
-                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: active.brand }} />
+                {/* the one accent, once, as a hairline across the top */}
+                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-signal" />
                 {/* the mark, very large and very faint, as a watermark */}
                 <span
                   aria-hidden="true"
@@ -299,7 +291,7 @@ export default function ExperienceSection() {
                   <div className="min-w-0">
                     <h3 className="display-md text-foreground">{active.company}</h3>
                     {active.position && (
-                      <p className="mt-1 text-[1.0625rem] font-medium" style={{ color: active.brand }}>
+                      <p className="mt-1 text-[1.0625rem] font-medium text-signal">
                         {active.position}
                       </p>
                     )}
@@ -330,11 +322,10 @@ export default function ExperienceSection() {
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-[0.72em] h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: active.brand }}
+                        className="mt-[0.72em] h-1.5 w-1.5 rounded-full bg-signal"
                       />
                       <span>
-                        <Point text={achievement} brand={active.brand} />
+                        <Point text={achievement} />
                       </span>
                     </li>
                   ))}
