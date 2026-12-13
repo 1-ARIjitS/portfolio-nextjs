@@ -52,7 +52,7 @@ export default function PublicationsSection() {
   };
 
   return (
-    <section id="publications" aria-labelledby="publications-title" className="section bg-card">
+    <section id="publications" aria-labelledby="publications-title" className="section">
       <div className="wrap">
         <SectionHeader
           id="publications-title"

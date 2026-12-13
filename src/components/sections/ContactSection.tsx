@@ -32,7 +32,7 @@ const contactInfo = [
 
 export default function ContactSection() {
   return (
-    <section id="contact" aria-labelledby="contact-title" className="section bg-card pb-0 lg:pb-0">
+    <section id="contact" aria-labelledby="contact-title" className="section pb-0 lg:pb-0">
       <div className="wrap">
         <SectionHeader
           id="contact-title"
@@ -42,7 +42,7 @@ export default function ContactSection() {
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
           {/* Contact information: same card, same height as the form */}
-          <div className="flex h-full flex-col rounded-[14px] border border-border bg-background p-6 sm:p-8 lg:col-span-5 lg:p-10">
+          <div className="flex h-full flex-col rounded-[14px] border border-border bg-card p-6 sm:p-8 lg:col-span-5 lg:p-10">
             <h3 className="display-sm text-foreground">Contact Information</h3>
 
             <ul className="mt-6 divide-y divide-border border-y border-border">
@@ -82,7 +82,7 @@ export default function ContactSection() {
           </div>
 
           {/* Form */}
-          <div className="flex h-full flex-col rounded-[14px] border border-border bg-background p-6 sm:p-8 lg:col-span-7 lg:p-10">
+          <div className="flex h-full flex-col rounded-[14px] border border-border bg-card p-6 sm:p-8 lg:col-span-7 lg:p-10">
             <h3 className="display-sm text-foreground">Send me a message</h3>
             <div className="mt-6 flex flex-1 flex-col">
               <ContactForm />

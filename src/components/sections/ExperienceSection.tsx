@@ -180,7 +180,7 @@ export default function ExperienceSection() {
   };
 
   return (
-    <section id="experience" aria-labelledby="experience-title" className="section">
+    <section id="experience" aria-labelledby="experience-title" className="section bg-card">
       <div className="wrap">
         <SectionHeader
           id="experience-title"

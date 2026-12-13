@@ -49,7 +49,7 @@ const educationData = [
 
 export default function EducationSection() {
   return (
-    <section id="education" aria-labelledby="education-title" className="section bg-card">
+    <section id="education" aria-labelledby="education-title" className="section">
       <div className="wrap">
         <SectionHeader
           id="education-title"

@@ -293,9 +293,14 @@
     -webkit-text-stroke: 0.55px currentColor;
     letter-spacing: -0.005em;
   }
-  /* the alternating sections (white in light mode, a lifted step in dark) part from the page with a hairline */
+  /* sections alternate: Hero, Education, Publications, Contact on the page tone; About, Experience, the Projects
+     band and the footer on the lifted tone (white in light mode); a hairline parts each one */
   .section.bg-card {
     border-block: 1px solid hsl(var(--border));
+  }
+  /* sections alternate page tone and lifted tone; a card always takes the other tone from its section */
+  .section.bg-card .surface-card {
+    background: hsl(var(--background));
   }
   @media (min-width: 1024px) {
     .section {

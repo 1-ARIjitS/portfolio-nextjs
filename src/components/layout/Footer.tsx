@@ -29,7 +29,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="overflow-clip border-t border-border bg-background">
+    <footer className="overflow-clip border-t border-border bg-card">
       <div className="wrap pt-16 lg:pt-20">
         <div className="grid gap-12 md:grid-cols-12">
           {/* Description */}

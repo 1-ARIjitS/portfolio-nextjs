@@ -8,7 +8,7 @@ const Em = ({ children }: { children: React.ReactNode }) => (
 
 export default function AboutSection() {
   return (
-    <section id="about" aria-labelledby="about-title" className="section">
+    <section id="about" aria-labelledby="about-title" className="section bg-card">
       <div className="wrap">
         <SectionHeader
           id="about-title"
