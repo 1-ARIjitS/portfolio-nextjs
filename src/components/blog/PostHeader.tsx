@@ -62,7 +62,7 @@ export default function PostHeader({ post, from }: PostHeaderProps) {
           </span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-medium font-heading text-signal tracking-[-0.03em] leading-[1.1]">
+        <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-medium font-heading text-foreground tracking-[-0.03em] leading-[1.1]">
           {post.title}
         </h1>
 

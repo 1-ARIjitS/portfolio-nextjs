@@ -177,7 +177,7 @@ export default function BlogCard({
                 <span>{post.readingTime} min read</span>
               </div>
 
-              <h2 className="text-2xl sm:text-[1.75rem] font-medium font-heading text-foreground leading-snug group-hover:text-signal transition-colors duration-150">
+              <h2 className="text-2xl sm:text-[1.75rem] font-medium font-heading text-signal leading-snug group-hover:text-foreground transition-colors duration-150">
                 {post.title}
               </h2>
 
@@ -241,7 +241,7 @@ export default function BlogCard({
           <span>{post.readingTime} min read</span>
         </div>
 
-        <h3 className="text-lg sm:text-xl font-medium font-heading text-foreground leading-snug mb-2 group-hover:text-signal transition-colors duration-150">
+        <h3 className="text-lg sm:text-xl font-medium font-heading text-signal leading-snug mb-2 group-hover:text-foreground transition-colors duration-150">
           {post.title}
         </h3>
 
