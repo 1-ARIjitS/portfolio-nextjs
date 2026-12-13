@@ -1,3 +1,4 @@
+import { categoryStyle } from "@/lib/category-colour";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
@@ -168,7 +169,8 @@ export default function BlogCard({
               <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
                 <Badge
                   variant="outline"
-                  className="font-normal bg-secondary/60 text-foreground border-border rounded-md"
+                  className="cat-chip font-normal rounded-md"
+                  style={categoryStyle(post.category)}
                 >
                   {post.category}
                 </Badge>
@@ -233,7 +235,8 @@ export default function BlogCard({
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground tabular-nums mb-2.5">
           <Badge
             variant="outline"
-            className="font-normal bg-secondary/60 text-foreground border-border rounded-md"
+            className="cat-chip font-normal rounded-md"
+            style={categoryStyle(post.category)}
           >
             {post.category}
           </Badge>

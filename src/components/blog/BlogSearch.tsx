@@ -1,5 +1,6 @@
 "use client";
 
+import { categoryStyle } from "@/lib/category-colour";
 import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -127,12 +128,13 @@ export default function BlogSearch({
               onClick={() => onCategoryChange(cat.slug)}
               aria-pressed={active}
               className={cn(
-                "px-3 h-8 rounded-md text-xs sm:text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-150",
+                "inline-flex items-center gap-1.5 px-3 h-8 rounded-md text-xs sm:text-sm font-medium tabular-nums transition-[background-color,border-color,color] duration-150",
                 active
                   ? "bg-foreground text-background"
                   : "bg-secondary/60 text-muted-foreground hover:text-foreground hover:bg-secondary"
               )}
             >
+              <span aria-hidden="true" className="cat-dot" style={categoryStyle(cat.label)} />
               {cat.label} ({cat.count})
             </button>
           );

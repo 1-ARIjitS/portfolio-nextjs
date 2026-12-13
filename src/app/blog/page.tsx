@@ -15,11 +15,11 @@ export const revalidate = false;
 export const metadata: Metadata = {
   title: "Blogs | Arijit Samal",
   description:
-    "Deep dives on AI, machine learning, engineering, and career lessons by Arijit Samal.",
+    "Deep dives on AI and career lessons by Arijit Samal.",
   openGraph: {
     title: "Blogs | Arijit Samal",
     description:
-      "Deep dives on AI, machine learning, engineering, and career lessons by Arijit Samal.",
+      "Deep dives on AI and career lessons by Arijit Samal.",
     type: "website",
     url: "https://arijitportfolio-sigma.vercel.app/blog",
   },

@@ -561,6 +561,20 @@
     transition-duration: 60ms;
   }
 
+  /* Blog categories (lib/category-colour): a tint of the category's hue; the text is mixed toward the ink so
+     amber and teal stay readable on paper */
+  .cat-chip {
+    color: color-mix(in oklab, hsl(var(--cat)) 72%, hsl(var(--foreground)));
+    background: hsl(var(--cat) / 0.1);
+    border-color: hsl(var(--cat) / 0.35);
+  }
+  .cat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: hsl(var(--cat));
+  }
+
   /* Links: an underline that draws */
   .link-draw {
     background-image: linear-gradient(currentColor, currentColor);
