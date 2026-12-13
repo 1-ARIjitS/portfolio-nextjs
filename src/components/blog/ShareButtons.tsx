@@ -85,7 +85,7 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
         {copied ? (
           <>
             <Check
-              className="h-3.5 w-3.5 text-primary"
+              className="h-3.5 w-3.5 text-signal"
               strokeWidth={1.5}
               aria-hidden="true"
             />

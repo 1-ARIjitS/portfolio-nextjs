@@ -6,9 +6,9 @@ import { FigureCaption, figureClass, labelClass, noteClass, panelClass } from ".
 
 type Step = { title: string; heading: string; body: string; code: ReactNode; art: ReactNode };
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card";
 const chip = "rounded-md border border-border bg-card";
-const navButton = `grid h-8 w-8 place-items-center rounded-md border border-border text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-35 ${focusRing}`;
+const navButton = `grid h-8 w-8 place-items-center rounded-md border border-border text-foreground transition-colors hover:border-signal/40 hover:text-signal disabled:pointer-events-none disabled:opacity-35 ${focusRing}`;
 
 /**
  * Every step's art and text is rendered into the same grid cell and only the active one is visible,
@@ -34,9 +34,9 @@ function Walkthrough({ id, label, kicker, title, hint, note, steps }: { id: stri
                 type="button"
                 onClick={() => setActive(index)}
                 aria-current={current ? "step" : undefined}
-                className={`flex h-full w-full flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left transition-colors duration-150 ${focusRing} ${current ? "border-primary/45 bg-primary/[0.09] text-foreground" : "border-border/80 bg-background/60 text-muted-foreground hover:border-primary/30 hover:text-foreground"}`}
+                className={`flex h-full w-full flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left transition-colors duration-150 ${focusRing} ${current ? "border-signal/45 bg-signal/[0.09] text-foreground" : "border-border/80 bg-background/60 text-muted-foreground hover:border-signal/30 hover:text-foreground"}`}
               >
-                <span className={`font-mono text-[0.6875rem] ${current ? "text-primary" : ""}`}>{String(index + 1).padStart(2, "0")}</span>
+                <span className={`font-mono text-[0.6875rem] ${current ? "text-signal" : ""}`}>{String(index + 1).padStart(2, "0")}</span>
                 {/* no bold on the active step: a wider label could re-wrap and shift the layout */}
                 <span className="text-xs leading-snug">{step.title}</span>
               </button>
@@ -51,7 +51,7 @@ function Walkthrough({ id, label, kicker, title, hint, note, steps }: { id: stri
             <>
               <p className="mb-0 font-heading text-base font-medium leading-snug text-foreground">{step.heading}</p>
               <p className="mb-3 mt-1.5 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-              <code className="block rounded-md border border-primary/20 bg-primary/[0.05] px-3 py-2 font-mono whitespace-pre-wrap text-[0.6875rem] leading-relaxed sm:text-xs text-primary [overflow-wrap:anywhere]">{step.code}</code>
+              <code className="block rounded-md border border-signal/20 bg-signal/[0.05] px-3 py-2 font-mono whitespace-pre-wrap text-[0.6875rem] leading-relaxed sm:text-xs text-signal [overflow-wrap:anywhere]">{step.code}</code>
             </>
           ))}
         </div>
@@ -91,7 +91,7 @@ const attentionSteps: Step[] = [
         <span className={labelClass}>Sequence in order</span>
         <div className="flex flex-wrap gap-2">
           {tokenNames.map((token, i) => (
-            <span key={token} className={`rounded-md border px-3 py-1.5 text-sm ${i === 2 ? "border-primary/40 bg-primary/10 font-medium text-primary" : "border-border bg-card text-foreground"}`}>
+            <span key={token} className={`rounded-md border px-3 py-1.5 text-sm ${i === 2 ? "border-signal/40 bg-signal/10 font-medium text-signal" : "border-border bg-card text-foreground"}`}>
               {token}<span className="ml-1.5 font-mono text-[0.6875rem] text-muted-foreground">x{i + 1}</span>
             </span>
           ))}
@@ -132,14 +132,14 @@ const attentionSteps: Step[] = [
       <div className={artClass}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={labelClass}>Scaled query–key scores</span>
-          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-primary">query = “sat”</span>
+          <span className="rounded bg-signal/10 px-1.5 py-0.5 font-mono text-[0.6875rem] text-signal">query = “sat”</span>
         </div>
         <div className="grid grid-cols-[3rem_repeat(4,minmax(0,1fr))] gap-1.5">
           <span className="self-end text-[0.6875rem] text-muted-foreground">key</span>
           {tokenNames.map((token) => <span key={token} className="text-center text-[0.6875rem] text-muted-foreground">{token}</span>)}
-          <span className="flex items-center font-mono text-xs text-primary">q<sub>sat</sub></span>
+          <span className="flex items-center font-mono text-xs text-signal">q<sub>sat</sub></span>
           {logits.map((score, i) => (
-            <span key={tokenNames[i]} className={`grid h-9 place-items-center rounded-md border font-mono text-xs ${i === 1 ? "border-primary/40 bg-primary/15 text-primary" : "border-border/70 bg-secondary/65 text-foreground/75"}`}>{score.toFixed(2)}</span>
+            <span key={tokenNames[i]} className={`grid h-9 place-items-center rounded-md border font-mono text-xs ${i === 1 ? "border-signal/40 bg-signal/15 text-signal" : "border-border/70 bg-secondary/65 text-foreground/75"}`}>{score.toFixed(2)}</span>
           ))}
         </div>
         <span className="text-xs text-muted-foreground">The “cat” key scores highest for this illustrative query.</span>
@@ -162,7 +162,7 @@ const attentionSteps: Step[] = [
             <div key={token} className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
               <span className="text-muted-foreground">{token}</span>
               <span className="h-2.5 overflow-hidden rounded-full bg-secondary">
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${weights[i] * 100}%`, opacity: 0.42 + weights[i] }} />
+                <span className="block h-full rounded-full bg-signal" style={{ width: `${weights[i] * 100}%`, opacity: 0.42 + weights[i] }} />
               </span>
               <span className="text-right font-mono text-foreground/80">{weights[i].toFixed(2)}</span>
             </div>
@@ -181,14 +181,14 @@ const attentionSteps: Step[] = [
         <span className={labelClass}>Weight each value, then sum</span>
         <div className="grid grid-cols-4 gap-1.5 text-center">
           {tokenNames.map((token, i) => (
-            <div key={token} className={`${chip} px-1 py-2 ${i === 1 ? "border-primary/40" : ""}`}>
+            <div key={token} className={`${chip} px-1 py-2 ${i === 1 ? "border-signal/40" : ""}`}>
               <div className="font-mono text-[0.6875rem] text-muted-foreground">{weights[i].toFixed(2)}·v</div>
-              <div className={`mt-0.5 text-xs ${i === 1 ? "font-medium text-primary" : "text-foreground/80"}`}>{token}</div>
+              <div className={`mt-0.5 text-xs ${i === 1 ? "font-medium text-signal" : "text-foreground/80"}`}>{token}</div>
             </div>
           ))}
         </div>
-        <ArrowDown className="mx-auto h-4 w-4 text-primary/70" aria-hidden="true" />
-        <div className="mx-auto rounded-md border border-primary/30 bg-primary/[0.08] px-3 py-1.5 text-xs font-medium text-primary">sum → z<sub>sat</sub></div>
+        <ArrowDown className="mx-auto h-4 w-4 text-signal/70" aria-hidden="true" />
+        <div className="mx-auto rounded-md border border-signal/30 bg-signal/[0.08] px-3 py-1.5 text-xs font-medium text-signal">sum → z<sub>sat</sub></div>
       </div>
     ),
   },
@@ -201,10 +201,10 @@ const attentionSteps: Step[] = [
       <div className={artClass}>
         <span className={labelClass}>Contextual output for “sat”</span>
         <div className="grid grid-cols-8 gap-1.5" aria-hidden="true">
-          {[0.2, 0.78, 0.45, 0.9, 0.35, 0.62, 0.28, 0.72].map((value, i) => <span key={i} className="h-8 rounded-md bg-primary" style={{ opacity: value }} />)}
+          {[0.2, 0.78, 0.45, 0.9, 0.35, 0.62, 0.28, 0.72].map((value, i) => <span key={i} className="h-8 rounded-md bg-signal" style={{ opacity: value }} />)}
         </div>
         <span className="flex items-start gap-2 text-xs text-muted-foreground">
-          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true" />
           The new vector for “sat” now includes useful context from “cat”.
         </span>
       </div>
@@ -237,7 +237,7 @@ const ragSteps: Step[] = [
     art: (
       <div className="mx-auto grid h-full w-full max-w-xs grid-cols-3 content-center gap-2">
         {["paper.pdf", "notes.txt", "data.csv"].map((file, i) => (
-          <div key={file} className={`min-w-0 rounded-md border px-2 py-3 text-center ${i === 0 ? "border-primary/30 bg-primary/[0.08]" : "border-border bg-card"}`}>
+          <div key={file} className={`min-w-0 rounded-md border px-2 py-3 text-center ${i === 0 ? "border-signal/30 bg-signal/[0.08]" : "border-border bg-card"}`}>
             <div className="mx-auto mb-2 grid h-9 w-8 place-items-center rounded border border-border bg-background font-mono text-[0.625rem] text-muted-foreground">{file.split(".")[1].toUpperCase()}</div>
             <span className="block truncate text-xs text-foreground/80">{file}</span>
           </div>
@@ -259,7 +259,7 @@ const ragSteps: Step[] = [
         ].map(([id, first, overlap]) => (
           <div key={id} className={`grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-1.5 ${chip}`}>
             <span className="font-mono text-[0.6875rem] text-muted-foreground">CHUNK {id}</span>
-            <span className="text-xs leading-relaxed text-foreground/80">{first} <span className="rounded bg-primary/10 px-1 text-primary">{overlap}</span></span>
+            <span className="text-xs leading-relaxed text-foreground/80">{first} <span className="rounded bg-signal/10 px-1 text-signal">{overlap}</span></span>
           </div>
         ))}
       </div>
@@ -275,13 +275,13 @@ const ragSteps: Step[] = [
         <div className={`flex min-w-0 items-center gap-2 px-3 py-2 ${chip}`}>
           <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">chunk</span>
           <span className="min-w-0 truncate text-xs text-foreground/80">“The study found …”</span>
-          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="shrink-0 font-mono text-[0.6875rem] text-primary">vector</span>
+          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
+          <span className="shrink-0 font-mono text-[0.6875rem] text-signal">vector</span>
         </div>
         <div className="grid grid-cols-8 gap-1.5" aria-hidden="true">
-          {[0.18, 0.66, 0.35, 0.85, 0.42, 0.72, 0.26, 0.58].map((v, i) => <span key={i} className="h-7 rounded-sm bg-primary" style={{ opacity: v }} />)}
+          {[0.18, 0.66, 0.35, 0.85, 0.42, 0.72, 0.26, 0.58].map((v, i) => <span key={i} className="h-7 rounded-sm bg-signal" style={{ opacity: v }} />)}
         </div>
-        <div className="mx-auto rounded-md border border-primary/25 bg-primary/[0.08] px-3 py-1.5 text-xs font-medium text-primary">vector store · searchable index</div>
+        <div className="mx-auto rounded-md border border-signal/25 bg-signal/[0.08] px-3 py-1.5 text-xs font-medium text-signal">vector store · searchable index</div>
       </div>
     ),
   },
@@ -292,15 +292,15 @@ const ragSteps: Step[] = [
     code: 'retriever.invoke("What did the study find?")',
     art: (
       <div className="flex h-full flex-col justify-center gap-1.5">
-        <div className="mb-1 flex min-w-0 items-center gap-2 rounded-md border border-primary/25 bg-primary/[0.07] px-3 py-2 text-xs text-primary">
+        <div className="mb-1 flex min-w-0 items-center gap-2 rounded-md border border-signal/25 bg-signal/[0.07] px-3 py-2 text-xs text-signal">
           <span className="shrink-0 font-mono text-[0.6875rem]">QUERY</span>
           <span className="min-w-0 truncate">“What did the study find?”</span>
         </div>
         {[["Closest match · study conclusion", "0.92"], ["Related · evaluation results", "0.84"], ["Related · methods section", "0.78"]].map(([text, score], i) => (
-          <div key={text} className={`flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs ${i === 0 ? "border-primary/30 bg-primary/[0.07] text-foreground" : "border-border bg-card text-muted-foreground"}`}>
-            <span className="shrink-0 font-mono text-primary">0{i + 1}</span>
+          <div key={text} className={`flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs ${i === 0 ? "border-signal/30 bg-signal/[0.07] text-foreground" : "border-border bg-card text-muted-foreground"}`}>
+            <span className="shrink-0 font-mono text-signal">0{i + 1}</span>
             <span className="min-w-0 truncate">{text}</span>
-            <span className="ml-auto shrink-0 font-mono text-primary">{score}</span>
+            <span className="ml-auto shrink-0 font-mono text-signal">{score}</span>
           </div>
         ))}
       </div>
@@ -313,7 +313,7 @@ const ragSteps: Step[] = [
     code: "Context: {context}   ·   Question: {question}",
     art: (
       <div className="flex h-full flex-col justify-center gap-2">
-        <div className="rounded-md border border-primary/25 bg-primary/[0.06] p-3">
+        <div className="rounded-md border border-signal/25 bg-signal/[0.06] p-3">
           <span className={labelClass}>Context · retrieved passages</span>
           <p className="mb-0 mt-1 text-xs leading-relaxed text-foreground/80">The study found a 12% improvement in …</p>
         </div>
@@ -332,9 +332,9 @@ const ragSteps: Step[] = [
     art: (
       <div className="flex h-full flex-col justify-center gap-2">
         <div className={`mx-auto px-3 py-1.5 text-xs font-medium text-foreground ${chip}`}>LLM reads context + question</div>
-        <ArrowDown className="mx-auto h-4 w-4 text-primary/70" aria-hidden="true" />
-        <div className="rounded-md border border-primary/30 bg-primary/[0.06] p-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-primary"><Check className="h-3.5 w-3.5" aria-hidden="true" />Answer with evidence</div>
+        <ArrowDown className="mx-auto h-4 w-4 text-signal/70" aria-hidden="true" />
+        <div className="rounded-md border border-signal/30 bg-signal/[0.06] p-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-signal"><Check className="h-3.5 w-3.5" aria-hidden="true" />Answer with evidence</div>
           <p className="mb-0 mt-1 text-xs leading-relaxed text-foreground/80">The study reported a 12% improvement, based on the retrieved results section.</p>
         </div>
       </div>

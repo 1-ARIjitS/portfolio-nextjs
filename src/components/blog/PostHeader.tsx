@@ -75,7 +75,8 @@ export default function PostHeader({ post, from }: PostHeaderProps) {
         <div className="flex items-center gap-3">
           <div className="relative w-10 h-10 rounded-full overflow-hidden border border-border flex-shrink-0">
             <Image
-              src="/images/avatar.png"
+              src="/images/avatar.jpg"
+                unoptimized
               alt="Arijit Samal"
               fill
               sizes="40px"
@@ -85,7 +86,7 @@ export default function PostHeader({ post, from }: PostHeaderProps) {
           <div>
             <p className="text-sm font-medium text-foreground">Arijit Samal</p>
             <p className="text-xs text-muted-foreground">
-              AI &amp; Data Science Engineer
+              Data Scientist
             </p>
           </div>
         </div>

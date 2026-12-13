@@ -145,7 +145,8 @@ export default async function BlogPostPage({
                   <div className="flex items-center gap-3.5">
                     <div className="relative w-12 h-12 rounded-full overflow-hidden border border-border flex-shrink-0">
                       <Image
-                        src="/images/avatar.png"
+                        src="/images/avatar.jpg"
+                unoptimized
                         alt="Arijit Samal"
                         fill
                         sizes="48px"
@@ -157,13 +158,13 @@ export default async function BlogPostPage({
                         Written by Arijit Samal
                       </p>
                       <p className="text-xs sm:text-sm text-muted-foreground">
-                        AI &amp; Data Science Engineer, Paris
+                        Data Scientist
                       </p>
                     </div>
                   </div>
                   <Link
                     href="/"
-                    className="text-sm font-medium text-primary hover:underline underline-offset-4 whitespace-nowrap"
+                    className="text-sm font-medium text-signal hover:underline underline-offset-4 whitespace-nowrap"
                   >
                     View portfolio
                   </Link>

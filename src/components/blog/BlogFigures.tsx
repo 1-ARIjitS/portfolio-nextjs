@@ -20,7 +20,7 @@ export function FigureCaption({ kicker, title, children }: { kicker: string; tit
 /** Points down on phones and right from `sm` up, matching `sm:grid-cols-*` rows. */
 function FlowArrow({ vertical = false }: { vertical?: boolean }) {
   return (
-    <span className="mx-auto flex h-4 w-4 shrink-0 items-center justify-center text-primary/70" aria-hidden="true">
+    <span className="mx-auto flex h-4 w-4 shrink-0 items-center justify-center text-signal/70" aria-hidden="true">
       <ArrowDown className={`h-4 w-4 ${vertical ? "" : "sm:hidden"}`} />
       {!vertical && <ArrowRight className="hidden h-4 w-4 sm:block" />}
     </span>
@@ -42,14 +42,14 @@ export function ChunkingFigure() {
             <span className="font-mono text-[0.6875rem] text-muted-foreground">CHUNK {chunk.id}</span>
             <p className="mb-0 text-sm leading-relaxed text-foreground/85">
               {chunk.start}{" "}
-              <span className="rounded bg-primary/10 px-1 py-0.5 font-medium text-primary">{chunk.overlap}</span>
+              <span className="rounded bg-signal/10 px-1 py-0.5 font-medium text-signal">{chunk.overlap}</span>
             </p>
             {index < chunks.length - 1 && <span className="col-start-2 text-[0.6875rem] text-muted-foreground">shared with the next chunk →</span>}
           </div>
         ))}
       </div>
       <p className={`flex items-start gap-2 ${noteClass}`}>
-        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true" />
         <span>When a retrieved chunk starts mid-thought, its overlap carries the preceding context with it.</span>
       </p>
     </figure>
@@ -85,7 +85,7 @@ export function MultiHeadFigure() {
             </div>
             <div className="mt-3 grid grid-cols-4 gap-1.5 text-center" aria-hidden="true">
               {headWeights[headIndex].map((weight, index) => (
-                <span key={index} className="h-7 rounded-md bg-primary" style={{ opacity: 0.12 + weight }} />
+                <span key={index} className="h-7 rounded-md bg-signal" style={{ opacity: 0.12 + weight }} />
               ))}
               {tokens.map((token) => (
                 <span key={token} className="text-[0.6875rem] text-muted-foreground">{token}</span>
@@ -97,7 +97,7 @@ export function MultiHeadFigure() {
       <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
         <div className="rounded-md border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">Concatenate head outputs</div>
         <FlowArrow />
-        <div className="rounded-md border border-primary/30 bg-primary/[0.08] px-3 py-2 text-center text-xs font-medium text-primary">Output projection W<sup>O</sup></div>
+        <div className="rounded-md border border-signal/30 bg-signal/[0.08] px-3 py-2 text-center text-xs font-medium text-signal">Output projection W<sup>O</sup></div>
         <FlowArrow />
         <div className="rounded-md border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">One d<sub>model</sub> representation</div>
       </div>
@@ -134,17 +134,17 @@ function ValueGrid({ rows, labels, tone }: { rows: number[][]; labels: string[];
 export function PositionalEncodingFigure() {
   const parts = [
     { label: "Token embeddings", detail: "what each token means", rows: embeddingRows, labels: tokens, tone: "bg-muted-foreground", accent: false },
-    { label: "Position signal", detail: "where each token appears", rows: positionRows, labels: ["pos 0", "pos 1", "pos 2", "pos 3"], tone: "bg-primary", accent: false },
-    { label: "Position-aware input", detail: "meaning + order, ready for attention", rows: combinedRows, labels: tokens, tone: "bg-primary", accent: true },
+    { label: "Position signal", detail: "where each token appears", rows: positionRows, labels: ["pos 0", "pos 1", "pos 2", "pos 3"], tone: "bg-signal", accent: false },
+    { label: "Position-aware input", detail: "meaning + order, ready for attention", rows: combinedRows, labels: tokens, tone: "bg-signal", accent: true },
   ];
   return (
     <figure className={figureClass} aria-label="Token embeddings are combined with a position-dependent sinusoidal signal so self-attention can use word order">
       <FigureCaption kicker="Adding order to the sequence" title="The same word at a different position gets a different input vector." />
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
         {parts.map((part, index) => [
-          index > 0 && <span key={`op${index}`} className="flex items-center justify-center font-mono text-base text-primary" aria-hidden="true">{index === 1 ? "+" : "="}</span>,
-          <div key={part.label} className={`flex min-w-0 flex-col gap-2.5 p-3 ${part.accent ? "rounded-lg border border-primary/30 bg-primary/[0.06]" : panelClass}`}>
-            <span className={`font-mono text-[0.6875rem] uppercase tracking-[0.08em] ${part.accent ? "text-primary" : "text-muted-foreground"}`}>{part.label}</span>
+          index > 0 && <span key={`op${index}`} className="flex items-center justify-center font-mono text-base text-signal" aria-hidden="true">{index === 1 ? "+" : "="}</span>,
+          <div key={part.label} className={`flex min-w-0 flex-col gap-2.5 p-3 ${part.accent ? "rounded-lg border border-signal/30 bg-signal/[0.06]" : panelClass}`}>
+            <span className={`font-mono text-[0.6875rem] uppercase tracking-[0.08em] ${part.accent ? "text-signal" : "text-muted-foreground"}`}>{part.label}</span>
             <ValueGrid rows={part.rows} labels={part.labels} tone={part.tone} />
             <span className="mt-auto text-[0.6875rem] text-muted-foreground">{part.detail}</span>
           </div>,
@@ -160,12 +160,12 @@ export function PositionalEncodingFigure() {
 
 function SublayerRow({ label, core, add, formula }: { label: string; core: string; add: string; formula: string }) {
   return (
-    <div className="rounded-lg border border-primary/25 bg-primary/[0.035] p-3">
+    <div className="rounded-lg border border-signal/25 bg-signal/[0.035] p-3">
       <div className={`mb-2 ${labelClass}`}>{label}</div>
       <div className="grid items-center gap-1.5 sm:grid-cols-[1fr_auto_1.2fr_auto_1fr]">
         <span className="rounded-md border border-border bg-background px-2 py-2 text-center text-xs text-muted-foreground">LayerNorm</span>
         <FlowArrow />
-        <span className="rounded-md border border-primary/30 bg-primary/[0.08] px-2 py-2 text-center text-xs font-medium text-primary">{core}</span>
+        <span className="rounded-md border border-signal/30 bg-signal/[0.08] px-2 py-2 text-center text-xs font-medium text-signal">{core}</span>
         <FlowArrow />
         <span className="rounded-md border border-border bg-background px-2 py-2 text-center text-xs text-foreground">⊕ {add}</span>
       </div>
@@ -186,7 +186,7 @@ export function TransformerBlockFigure() {
         <SublayerRow label="Sublayer 2" core="Feed-forward network" add="add x₁" formula="x₂ = x₁ + FFN(LN(x₁))" />
         <FlowArrow vertical />
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-md border border-primary/30 bg-primary/[0.08] px-3 py-1.5 text-xs font-medium text-primary">Output x₂</span>
+          <span className="rounded-md border border-signal/30 bg-signal/[0.08] px-3 py-1.5 text-xs font-medium text-signal">Output x₂</span>
           <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[0.6875rem] text-muted-foreground">repeat N times</span>
         </div>
       </div>
@@ -206,11 +206,11 @@ function StackColumn({ name, input, layers, output }: { name: string; input: str
       <div className="my-1"><FlowArrow vertical /></div>
       <div className="space-y-1.5 rounded-md border border-border/80 p-2">
         {layers.map((layer) => (
-          <div key={layer.text} className={`rounded-md border px-2 py-1.5 text-center text-xs ${layer.accent ? "border-primary/30 bg-primary/[0.08] font-medium text-primary" : "border-border bg-background/70 text-muted-foreground"}`}>{layer.text}</div>
+          <div key={layer.text} className={`rounded-md border px-2 py-1.5 text-center text-xs ${layer.accent ? "border-signal/30 bg-signal/[0.08] font-medium text-signal" : "border-border bg-background/70 text-muted-foreground"}`}>{layer.text}</div>
         ))}
       </div>
       <div className="my-1"><FlowArrow vertical /></div>
-      <div className="rounded-md border border-primary/25 bg-primary/10 px-3 py-2 text-center text-xs font-medium text-primary">{output}</div>
+      <div className="rounded-md border border-signal/25 bg-signal/10 px-3 py-2 text-center text-xs font-medium text-signal">{output}</div>
     </div>
   );
 }
@@ -227,8 +227,8 @@ export function EncoderDecoderFigure() {
           output="Encoder memory"
         />
         <div className="flex flex-col items-center justify-center gap-1 py-1 md:self-center">
-          <ArrowDown className="h-5 w-5 text-primary md:hidden" aria-hidden="true" />
-          <ArrowRight className="hidden h-5 w-5 text-primary md:block" aria-hidden="true" />
+          <ArrowDown className="h-5 w-5 text-signal md:hidden" aria-hidden="true" />
+          <ArrowRight className="hidden h-5 w-5 text-signal md:block" aria-hidden="true" />
           <span className="max-w-24 text-center text-[0.6875rem] leading-snug text-muted-foreground">memory feeds cross-attention</span>
         </div>
         <StackColumn

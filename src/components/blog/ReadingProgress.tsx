@@ -33,7 +33,7 @@ export default function ReadingProgress() {
       className="fixed top-0 left-0 right-0 z-[60] h-[2px] pointer-events-none bg-transparent"
     >
       <div
-        className="h-full w-full bg-primary origin-left transition-transform duration-75 ease-linear"
+        className="h-full w-full bg-signal origin-left transition-transform duration-75 ease-linear"
         style={{ transform: `scaleX(${progress})` }}
       />
     </div>

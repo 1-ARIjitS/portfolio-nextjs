@@ -45,7 +45,7 @@ function EditorialCoverPlate({
           <line x1="40" y1="135" x2="440" y2="135" />
           <line x1="40" y1="198" x2="440" y2="198" />
         </g>
-        <g className="stroke-primary" strokeWidth="1.75" fill="none">
+        <g className="stroke-signal" strokeWidth="1.75" fill="none">
           <path d="M64 198 C 124 198, 148 72, 240 72 C 324 72, 352 135, 416 135" />
           <path
             d="M64 135 C 144 135, 172 198, 240 198 C 320 198, 344 72, 416 72"
@@ -53,7 +53,7 @@ function EditorialCoverPlate({
             opacity="0.65"
           />
         </g>
-        <circle cx="240" cy="72" r="5" className="fill-primary" />
+        <circle cx="240" cy="72" r="5" className="fill-signal" />
         <circle cx="416" cy="135" r="4" className="fill-foreground" />
         <circle cx="64" cy="198" r="4" className="fill-foreground" />
       </svg>
@@ -81,15 +81,15 @@ function EditorialCoverPlate({
           <rect x="195" y="58" width="90" height="154" rx="8" />
           <rect x="342" y="92" width="90" height="86" rx="8" />
         </g>
-        <g className="stroke-primary" strokeWidth="1.5" fill="none">
+        <g className="stroke-signal" strokeWidth="1.5" fill="none">
           <line x1="138" y1="135" x2="195" y2="135" />
           <line x1="285" y1="135" x2="342" y2="135" />
           <rect x="210" y="82" width="60" height="22" rx="4" />
           <rect x="210" y="124" width="60" height="22" rx="4" />
           <rect x="210" y="166" width="60" height="22" rx="4" />
         </g>
-        <circle cx="195" cy="135" r="4" className="fill-primary" />
-        <circle cx="342" cy="135" r="4" className="fill-primary" />
+        <circle cx="195" cy="135" r="4" className="fill-signal" />
+        <circle cx="342" cy="135" r="4" className="fill-signal" />
       </svg>
     );
   }
@@ -116,12 +116,12 @@ function EditorialCoverPlate({
       <path
         d="M112 184 Q 202 74 240 135 T 378 84"
         fill="none"
-        className="stroke-primary"
+        className="stroke-signal"
         strokeWidth="2"
       />
       <circle cx="112" cy="184" r="4.5" className="fill-foreground" />
-      <circle cx="240" cy="135" r="5" className="fill-primary" />
-      <circle cx="378" cy="84" r="4.5" className="fill-primary" />
+      <circle cx="240" cy="135" r="5" className="fill-signal" />
+      <circle cx="378" cy="84" r="4.5" className="fill-signal" />
     </svg>
   );
 }
@@ -172,12 +172,12 @@ export default function BlogCard({
                 >
                   {post.category}
                 </Badge>
-                <span className="text-primary font-medium">Featured</span>
+                <span className="text-signal font-medium">Featured</span>
                 <time dateTime={post.date}>{formattedDate}</time>
                 <span>{post.readingTime} min read</span>
               </div>
 
-              <h2 className="text-2xl sm:text-[1.75rem] font-medium font-heading text-foreground leading-snug group-hover:text-primary transition-colors duration-150">
+              <h2 className="text-2xl sm:text-[1.75rem] font-medium font-heading text-foreground leading-snug group-hover:text-signal transition-colors duration-150">
                 {post.title}
               </h2>
 
@@ -198,7 +198,7 @@ export default function BlogCard({
                   </Badge>
                 ))}
               </div>
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground group-hover:text-primary transition-colors duration-150">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground group-hover:text-signal transition-colors duration-150">
                 Read article
                 <ArrowUpRight
                   className="h-4 w-4 transition-transform duration-150 ease-crisp group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -241,7 +241,7 @@ export default function BlogCard({
           <span>{post.readingTime} min read</span>
         </div>
 
-        <h3 className="text-lg sm:text-xl font-medium font-heading text-foreground leading-snug mb-2 group-hover:text-primary transition-colors duration-150">
+        <h3 className="text-lg sm:text-xl font-medium font-heading text-foreground leading-snug mb-2 group-hover:text-signal transition-colors duration-150">
           {post.title}
         </h3>
 
@@ -262,7 +262,7 @@ export default function BlogCard({
         </div>
 
         <div className="mt-auto pt-3 border-t border-border/60 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground group-hover:text-primary transition-colors duration-150">
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground group-hover:text-signal transition-colors duration-150">
             Read article
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-150 ease-crisp group-hover:translate-x-0.5 group-hover:-translate-y-0.5"

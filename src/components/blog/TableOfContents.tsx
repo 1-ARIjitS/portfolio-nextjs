@@ -66,7 +66,7 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/70">
         <div className="flex items-center gap-2">
           <List
-            className="h-4 w-4 text-primary"
+            className="h-4 w-4 text-signal"
             strokeWidth={1.5}
             aria-hidden="true"
           />
@@ -111,7 +111,7 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
                 "block w-full text-left py-1.5 border-l-2 transition-[color,border-color] duration-150 text-sm",
                 heading.level === 3 ? "pl-5" : "pl-3",
                 isActive
-                  ? "border-primary text-foreground font-medium"
+                  ? "border-signal text-foreground font-medium"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
               )}
             >

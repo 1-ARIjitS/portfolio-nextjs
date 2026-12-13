@@ -21,7 +21,7 @@ export function Callout({
   const icons = {
     info: (
       <Info
-        className="h-5 w-5 flex-shrink-0 text-primary mt-0.5"
+        className="h-5 w-5 flex-shrink-0 text-signal mt-0.5"
         strokeWidth={1.5}
         aria-hidden="true"
       />
@@ -35,7 +35,7 @@ export function Callout({
     ),
     tip: (
       <Lightbulb
-        className="h-5 w-5 flex-shrink-0 text-primary mt-0.5"
+        className="h-5 w-5 flex-shrink-0 text-signal mt-0.5"
         strokeWidth={1.5}
         aria-hidden="true"
       />
@@ -116,7 +116,7 @@ export const mdxComponents = {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className={`text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary transition-colors ${className ?? ""}`}
+          className={`text-signal underline underline-offset-4 decoration-signal/40 hover:decoration-signal transition-colors ${className ?? ""}`}
           {...props}
         >
           {children}
@@ -126,7 +126,7 @@ export const mdxComponents = {
     return (
       <Link
         href={href ?? "#"}
-        className={`text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary transition-colors ${className ?? ""}`}
+        className={`text-signal underline underline-offset-4 decoration-signal/40 hover:decoration-signal transition-colors ${className ?? ""}`}
       >
         {children}
       </Link>
@@ -158,7 +158,7 @@ export const mdxComponents = {
     ...props
   }: React.HTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
-      className="my-6 pl-5 py-1 border-l-2 border-primary text-muted-foreground [&>p]:mb-0"
+      className="my-6 pl-5 py-1 border-l-2 border-signal text-muted-foreground [&>p]:mb-0"
       {...props}
     >
       {children}

@@ -15,7 +15,7 @@ export default function BlogHero({
     <header className="pb-8 border-b border-border">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="space-y-3 max-w-2xl">
-          <p className="text-sm font-medium text-primary">
+          <p className="text-sm font-medium text-signal">
             Writing &amp; Engineering Notes
           </p>
           <h1 className="heading-xl text-foreground">Blogs</h1>

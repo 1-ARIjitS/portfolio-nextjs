@@ -81,7 +81,7 @@ export default function BlogSearch({
               <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               <span>Topics</span>
               {filters.tags.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[11px] font-mono tabular-nums">
+                <span className="px-1.5 py-0.5 rounded bg-signal text-signal-foreground text-[11px] font-mono tabular-nums">
                   {filters.tags.length}
                 </span>
               )}
@@ -156,7 +156,7 @@ export default function BlogSearch({
                 className={cn(
                   "inline-flex items-center gap-1.5 px-2.5 h-7 rounded-md border text-xs font-mono transition-[background-color,border-color,color] duration-150",
                   active
-                    ? "bg-primary text-primary-foreground border-primary"
+                    ? "bg-signal text-signal-foreground border-signal"
                     : "bg-secondary/45 text-muted-foreground border-border hover:text-foreground hover:border-foreground/25"
                 )}
               >

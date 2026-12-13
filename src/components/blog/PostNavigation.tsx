@@ -19,7 +19,7 @@ export default function PostNavigation({
       <div>
         <Link
           href={getBackToBlogHref(from)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-signal hover:underline underline-offset-4"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           Back to all articles
@@ -39,11 +39,11 @@ export default function PostNavigation({
               </span>
               <div className="flex items-start gap-2">
                 <ArrowLeft
-                  className="h-4 w-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1 transition-colors"
+                  className="h-4 w-4 text-muted-foreground group-hover:text-signal flex-shrink-0 mt-1 transition-colors"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
-                <span className="text-sm sm:text-base font-medium text-foreground group-hover:text-primary transition-colors leading-snug">
+                <span className="text-sm sm:text-base font-medium text-foreground group-hover:text-signal transition-colors leading-snug">
                   {prev.title}
                 </span>
               </div>
@@ -64,11 +64,11 @@ export default function PostNavigation({
                 Next article
               </span>
               <div className="flex items-start justify-end gap-2">
-                <span className="text-sm sm:text-base font-medium text-foreground group-hover:text-primary transition-colors leading-snug">
+                <span className="text-sm sm:text-base font-medium text-foreground group-hover:text-signal transition-colors leading-snug">
                   {next.title}
                 </span>
                 <ArrowRight
-                  className="h-4 w-4 text-muted-foreground group-hover:text-primary flex-shrink-0 mt-1 transition-colors"
+                  className="h-4 w-4 text-muted-foreground group-hover:text-signal flex-shrink-0 mt-1 transition-colors"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
