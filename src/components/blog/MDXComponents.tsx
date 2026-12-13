@@ -57,7 +57,7 @@ export function Callout({
 export const mdxComponents = {
   h1: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1
-      className="mt-10 mb-5 text-2xl sm:text-3xl font-medium font-heading text-foreground leading-tight"
+      className="mt-10 mb-5 text-2xl sm:text-3xl font-medium font-heading text-signal leading-tight"
       {...props}
     >
       {children}
@@ -65,7 +65,7 @@ export const mdxComponents = {
   ),
   h2: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h2
-      className="mt-12 mb-4 scroll-mt-24 pt-6 border-t border-border text-xl sm:text-2xl font-medium font-heading text-foreground leading-snug"
+      className="mt-12 mb-4 scroll-mt-24 pt-6 border-t border-border text-xl sm:text-2xl font-medium font-heading text-signal leading-snug"
       {...props}
     >
       {children}

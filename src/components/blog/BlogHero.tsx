@@ -18,7 +18,7 @@ export default function BlogHero({
           <p className="text-sm font-medium text-signal">
             Writing &amp; Engineering Notes
           </p>
-          <h1 className="heading-xl text-foreground">Blogs</h1>
+          <h1 className="heading-xl text-signal">Blogs</h1>
           <p className="text-muted-foreground text-base sm:text-lg leading-relaxed">
             Deep dives on AI, machine learning, engineering, and career lessons
           </p>
