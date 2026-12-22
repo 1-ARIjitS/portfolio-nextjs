@@ -130,7 +130,7 @@ export default function Home() {
       />
       <section id="home" aria-labelledby="name" className="cover">
         <h1 id="name" className="cover-name">
-          <span>Arijit</span> <span>Samal</span>
+          Arijit Samal
         </h1>
         <div className="cover-intro">
           <p id="about">
