@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Image from "next/image";
+import { IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { notFound } from "next/navigation";
-import BlogCard from "@/components/blog/BlogCard";
-import ReadingProgress from "@/components/blog/ReadingProgress";
-import PostHeader from "@/components/blog/PostHeader";
+import { Plus } from "lucide-react";
+import Row from "@/components/Row";
 import PostBody from "@/components/blog/PostBody";
-import TableOfContents from "@/components/blog/TableOfContents";
-import PostNavigation from "@/components/blog/PostNavigation";
-import ShareButtons from "@/components/blog/ShareButtons";
-import {
-  getAdjacentPosts,
-  getAllPosts,
-  getPostBySlug,
-  getRelatedPosts,
-} from "@/lib/blog";
-import type { BlogRouteSearchParams } from "@/lib/blog-filters";
+import PostCard, { PostFacts } from "@/components/blog/PostCard";
+import { getAdjacentPosts, getAllPosts, getPostBySlug } from "@/lib/blog";
+import { breadcrumbs, JsonLd, person, SITE_URL } from "@/lib/seo";
 
-const BASE_URL = "https://arijitportfolio-sigma.vercel.app";
+/* STIX Two Math (OFL), only the signs the articles use; fetched only by an article that has formulas.
+   Next.js names a font after its constant, and `math` is a word CSS keeps for itself. */
+const stix = localFont({ src: "../../fonts/math.woff2", variable: "--font-math", display: "swap", preload: false, adjustFontFallback: false });
+
+/* For code, so only articles carry it */
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+  display: "swap",
+  preload: false,
+});
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<BlogRouteSearchParams>;
 }
 
 export const dynamic = "force-static";
@@ -63,7 +65,7 @@ export async function generateMetadata({
       modifiedTime: post.updatedAt ?? post.date,
       authors: ["Arijit Samal"],
       tags: post.tags,
-      url: `${BASE_URL}/blog/${slug}`,
+      url: `/blog/${slug}`,
       images: [
         {
           url: socialImage,
@@ -82,15 +84,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function BlogPostPage({
-  params,
-  searchParams,
-}: BlogPostPageProps) {
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
-  const resolvedSearchParams = await searchParams;
-  const from = Array.isArray(resolvedSearchParams.from)
-    ? resolvedSearchParams.from[0]
-    : resolvedSearchParams.from ?? null;
   const post = getPostBySlug(slug);
 
   if (!post || !post.published) {
@@ -98,138 +93,78 @@ export default async function BlogPostPage({
   }
 
   const { prev, next } = getAdjacentPosts(slug);
-  const relatedPosts = getRelatedPosts(slug, 2);
-  const canonicalUrl = `${BASE_URL}/blog/${slug}`;
+  const canonicalUrl = `${SITE_URL}/blog/${slug}`;
   const socialImage = post.coverImage && !post.coverImage.endsWith(".svg")
     ? post.coverImage.startsWith("http")
       ? post.coverImage
-      : `${BASE_URL}${post.coverImage}`
+      : `${SITE_URL}${post.coverImage}`
     : `${canonicalUrl}/opengraph-image`;
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.description,
-    datePublished: post.date,
-    dateModified: post.updatedAt ?? post.date,
-    author: {
-      "@type": "Person",
-      name: "Arijit Samal",
-      url: BASE_URL,
-    },
-    image: socialImage,
-    keywords: post.tags.join(", "),
-    url: canonicalUrl,
-  };
+  const contents = (
+    <ol className="space-y-2.5 text-[0.9375rem] leading-snug">
+      {post.headings
+        .filter(({ level }) => level === 2)
+        .map(({ id, text }) => (
+          <li key={id}>
+            <a href={`#${id}`} className="text-muted-foreground hover:text-signal">
+              {text}
+            </a>
+          </li>
+        ))}
+    </ol>
+  );
 
   return (
     <>
-      <ReadingProgress />
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      <JsonLd
+        graph={[
+          {
+            "@type": "BlogPosting",
+            headline: post.title,
+            description: post.description,
+            datePublished: post.date,
+            dateModified: post.updatedAt ?? post.date,
+            author: person,
+            image: socialImage,
+            keywords: post.tags.join(", "),
+            articleSection: post.category,
+            inLanguage: "en",
+            url: canonicalUrl,
+            mainEntityOfPage: canonicalUrl,
+          },
+          breadcrumbs(["Blogs", "/blog"], [post.title, `/blog/${slug}`]),
+        ]}
       />
 
-      <div className="min-h-screen bg-background pt-24 pb-20 sm:pt-28 sm:pb-24">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <PostHeader post={post} from={from} />
+      <header className="section page-top">
+        <Row as="div" aside={<PostFacts post={post} />}>
+          <h1 className="headline">{post.title}</h1>
+          <p className="mt-6 max-w-[44rem] text-lg leading-relaxed text-muted-foreground">{post.description}</p>
+        </Row>
+      </header>
 
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-8 order-2 lg:order-1 min-w-0">
-              <PostBody content={post.content} />
-
-              <div className="mt-12 pt-8 border-t border-border space-y-6">
-                <div className="surface-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="relative w-12 h-12 rounded-full overflow-hidden border border-border flex-shrink-0">
-                      <Image
-                        src="/images/avatar.jpg"
-                unoptimized
-                        alt="Arijit Samal"
-                        fill
-                        sizes="48px"
-                        className="object-cover object-top"
-                      />
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground text-sm sm:text-base">
-                        Written by Arijit Samal
-                      </p>
-                      <p className="text-xs sm:text-sm text-muted-foreground">
-                        Data Scientist
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/"
-                    className="text-sm font-medium text-signal hover:underline underline-offset-4 whitespace-nowrap"
-                  >
-                    View portfolio
-                  </Link>
-                </div>
-
-                <ShareButtons title={post.title} url={canonicalUrl} />
-
-                <PostNavigation prev={prev} next={next} from={from} />
-              </div>
-            </div>
-
-            <aside className="lg:col-span-4 order-1 lg:order-2 min-w-0">
-              <div className="lg:sticky lg:top-24 space-y-4">
-                <TableOfContents headings={post.headings} />
-
-                <div className="surface-card p-5 hidden lg:block">
-                  <h3 className="text-sm font-medium text-foreground pb-3 border-b border-border/70">
-                    Article metadata
-                  </h3>
-                  <dl className="divide-y divide-border/60 text-sm tabular-nums">
-                    <div className="py-2.5 flex items-center justify-between gap-4">
-                      <dt className="text-muted-foreground">Category</dt>
-                      <dd className="text-foreground font-medium">
-                        {post.category}
-                      </dd>
-                    </div>
-                    <div className="py-2.5 flex items-center justify-between gap-4">
-                      <dt className="text-muted-foreground">Reading time</dt>
-                      <dd className="text-foreground font-medium font-mono text-xs">
-                        {post.readingTime} min
-                      </dd>
-                    </div>
-                    <div className="pt-2.5 flex items-center justify-between gap-4">
-                      <dt className="text-muted-foreground">Words</dt>
-                      <dd className="text-foreground font-medium font-mono text-xs">
-                        {post.wordCount.toLocaleString()}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </div>
-            </aside>
-          </div>
-
-          {relatedPosts.length > 0 && (
-            <section className="mt-16 pt-10 border-t border-border space-y-6">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-medium font-heading text-foreground">
-                  Related reading
-                </h2>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-6">
-                {relatedPosts.map((related) => (
-                  <BlogCard
-                    key={related.slug}
-                    post={related}
-                    currentSearch={from ?? undefined}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+      <div className={`section article ${plexMono.variable} ${stix.variable}`}>
+        <aside>
+          <nav aria-label="Contents" className="max-lg:hidden">
+            {contents}
+          </nav>
+          <details className="fold">
+            <summary>
+              Contents
+              <Plus className="plus" strokeWidth={1.25} aria-hidden="true" />
+            </summary>
+            <nav aria-label="Contents">{contents}</nav>
+          </details>
+        </aside>
+        <PostBody content={post.content} />
       </div>
+
+      <nav aria-label="More articles" className="section">
+        <div className="cards">
+          {next && <PostCard post={next} label="Next article" />}
+          {prev && <PostCard post={prev} label="Previous article" />}
+        </div>
+      </nav>
     </>
   );
 }

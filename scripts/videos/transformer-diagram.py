@@ -4,6 +4,7 @@ usage: python3 transformer-diagram.py cover <out.svg>     # 1600x900 blog cover
        python3 transformer-diagram.py video <out.js>      # grouped SVG as window.ARCH_SVG for the video pages
 """
 import json
+import re
 import sys
 
 CE, CD = 750, 1250          # encoder / decoder column centres
@@ -60,38 +61,38 @@ w('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 
 w('<title id="t">The Transformer encoder–decoder architecture</title>')
 w('<desc id="d">Encoder: input embedding plus positional encoding, then N layers of multi-head self-attention and feed-forward, each followed by add and norm with a residual connection. Decoder: output embedding plus positional encoding, then N layers of masked multi-head self-attention, multi-head cross-attention over the encoder output, and feed-forward, each followed by add and norm. A final linear layer and softmax give output probabilities.</desc>')
 w('''<defs>
-<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1b2133"/></marker>
-<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8b909c"/></marker>
-<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2446c5"/></marker>
+<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0a0a0a"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#948e84"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0a0a0a"/></marker>
 <style>
-text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#1b2133}
-.eb{font-size:15px;font-weight:600;letter-spacing:2.6px;fill:#5d6270}
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;fill:#0a0a0a}
+.eb{font-size:15px;font-weight:600;letter-spacing:2.6px;fill:#5a554d}
 .h1{font-size:52px;font-weight:650;letter-spacing:-1.4px}
-.h1m{font-size:52px;font-weight:650;letter-spacing:-1.4px;fill:#8b909c}
-.lead{font-size:19px;fill:#5d6270}
+.h1m{font-size:52px;font-weight:650;letter-spacing:-1.4px;fill:#948e84}
+.lead{font-size:19px;fill:#5a554d}
 .lbl{font-size:18.5px;font-weight:600}
-.sm{font-size:14.5px;fill:#5d6270}
-.tag{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:#5d6270}
-.qkv{font-size:13px;font-weight:700;fill:#2446c5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.nx{font-size:24px;font-weight:650;fill:#1b2133}
-.panel{fill:#fdfdfb;stroke:#d3d4ce;stroke-width:1.75}
-.att{fill:#e6ebfc;stroke:#93a6e6;stroke-width:1.75}
+.sm{font-size:14.5px;fill:#5a554d}
+.tag{font-size:13px;font-weight:700;letter-spacing:1.6px;fill:#5a554d}
+.qkv{font-size:13px;font-weight:700;fill:#0a0a0a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.nx{font-size:24px;font-weight:650;fill:#0a0a0a}
+.panel{fill:#fdfcf9;stroke:#d8d2c6;stroke-width:1.75}
+.att{fill:#e8e3d8;stroke:#aaa294;stroke-width:1.75}
 .ffn{fill:#f4ecda;stroke:#cfb98a;stroke-width:1.75}
-.norm{fill:#ffffff;stroke:#c7c9c3;stroke-width:1.75}
-.emb{fill:#efefea;stroke:#c7c9c3;stroke-width:1.75}
-.head{fill:#ebeee9;stroke:#b9bdb6;stroke-width:1.75}
-.flow{fill:none;stroke:#1b2133;stroke-width:2;stroke-linejoin:round;marker-end:url(#ai)}
-.res{fill:none;stroke:#8b909c;stroke-width:1.75;stroke-linejoin:round;marker-end:url(#ar)}
-.mem{fill:none;stroke:#2446c5;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#ab)}
-.jd{fill:#1b2133}.rd{fill:#8b909c}.bd{fill:#2446c5}
-.add{fill:#ffffff;stroke:#1b2133;stroke-width:2}
-.plus{stroke:#1b2133;stroke-width:2;stroke-linecap:round}
-.pe{fill:#ffffff;stroke:#c7c9c3;stroke-width:1.75}
-.sine{fill:none;stroke:#2446c5;stroke-width:2;stroke-linecap:round}
+.norm{fill:#ffffff;stroke:#cbc4b7;stroke-width:1.75}
+.emb{fill:#efebe1;stroke:#cbc4b7;stroke-width:1.75}
+.head{fill:#ebe6db;stroke:#bcb5a8;stroke-width:1.75}
+.flow{fill:none;stroke:#0a0a0a;stroke-width:2;stroke-linejoin:round;marker-end:url(#ai)}
+.res{fill:none;stroke:#948e84;stroke-width:1.75;stroke-linejoin:round;marker-end:url(#ar)}
+.mem{fill:none;stroke:#0a0a0a;stroke-width:2.5;stroke-linejoin:round;marker-end:url(#ab)}
+.jd{fill:#0a0a0a}.rd{fill:#948e84}.bd{fill:#0a0a0a}
+.add{fill:#ffffff;stroke:#0a0a0a;stroke-width:2}
+.plus{stroke:#0a0a0a;stroke-width:2;stroke-linecap:round}
+.pe{fill:#ffffff;stroke:#cbc4b7;stroke-width:1.75}
+.sine{fill:none;stroke:#0a0a0a;stroke-width:2;stroke-linecap:round}
 </style>
 </defs>''')
 if not VIDEO:
-    w('<rect width="1600" height="900" fill="#f6f6f3"/>')
+    w('<rect width="1600" height="900" fill="#f9f7f0"/>')
     # ---- left editorial column
     w('<text x="72" y="150" class="eb">ARCHITECTURE NOTES</text>')
     w('<text x="72" y="214" class="h1">The Transformer,</text>')
@@ -147,7 +148,7 @@ eg()
 g("s-memory")
 arrow(f"M{CE} 372V320H{GAP_X}V470H{CD-40}V442", "mem")
 arrow(f"M{CD-100} 470V442", "mem"); dot(CD-100, 470, "bd")
-w(f'<text x="{(CE+GAP_X)/2}" y="308" text-anchor="middle" class="tag" style="fill:#2446c5">ENCODER OUTPUT</text>')
+w(f'<text x="{(CE+GAP_X)/2}" y="308" text-anchor="middle" class="tag" style="fill:#0a0a0a">ENCODER OUTPUT</text>')
 for x, t in ((CD-100, "V"), (CD-40, "K")):
     w(f'<text x="{x+7}" y="462" class="qkv">{t}</text>')
 eg()
@@ -168,7 +169,7 @@ box(CD, 500, 34, "norm", "Add &amp; Norm")
 eg(); g("s-deccross")
 arrow(f"M{CD} 500V486H{CD+60}V442")               # query from the decoder stream
 arrow(f"M{CD+60} 486H{CD+RES}V355H{CD+HW}", "res"); dot(CD+60, 486, "rd")
-w(f'<text x="{CD+67}" y="468" class="qkv" style="fill:#1b2133">Q</text>')
+w(f'<text x="{CD+67}" y="468" class="qkv" style="fill:#0a0a0a">Q</text>')
 box(CD, 394, 48, "att", "Multi-head attention")
 arrow(f"M{CD} 394V372")
 box(CD, 338, 34, "norm", "Add &amp; Norm")
@@ -199,11 +200,21 @@ if VIDEO:
     }
     for k, d in tracks.items():
         w(f'<path id="tr-{k}" d="{d}" fill="none" stroke="none"/>')
-    w('<circle id="halo" r="15" fill="#2446c5" opacity="0"/><circle id="pulse" r="7" fill="#2446c5" stroke="#fff" stroke-width="2.5" opacity="0"/>')
+    w('<circle id="halo" r="15" fill="#0a0a0a" opacity="0"/><circle id="pulse" r="7" fill="#0a0a0a" stroke="#fff" stroke-width="2.5" opacity="0"/>')
 
 w('</g></svg>')
 if VIDEO:
     out[0] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="510 20 1000 880" width="1000" height="880" id="arch">'
 svg = "\n".join(out) + "\n"
+if VIDEO:
+    # the videos colour it with the tokens in common.css, set it in the site's type and keep its corners square
+    tokens = {"0a0a0a": "ink", "948e84": "faint", "5a554d": "muted", "fdfcf9": "panel", "d8d2c6": "line", "e8e3d8": "att", "aaa294": "att-s", "f4ecda": "ffn",
+              "cfb98a": "ffn-s", "ffffff": "card", "cbc4b7": "soft", "efebe1": "wash", "ebe6db": "head", "bcb5a8": "head-s"}
+    svg = re.sub(r"#([0-9a-f]{6})\b", lambda m: f"var(--{tokens[m[1]]})", svg).replace('stroke="#fff"', 'stroke="var(--paper)"')
+    svg = re.sub(r' rx="\d+"', "", svg)
+    svg = svg.replace("font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Helvetica Neue\",Helvetica,Arial,sans-serif;", "").replace("ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", "IBM Plex Mono")
+    svg = svg.replace("font-weight:600", "font-weight:500").replace(".tag{font-size:13px;font-weight:700;letter-spacing:1.6px;", ".tag{font-size:16px;font-weight:500;")
+    for old, new in {"ENCODER OUTPUT": "Encoder output", "OUTPUT PROBABILITIES": "Output probabilities", "OUTPUTS (SHIFTED RIGHT)": "Outputs (shifted right)", "INPUTS": "Inputs"}.items():
+        svg = svg.replace(old, new)
 with open(sys.argv[2], "w") as f:
     f.write(f"window.ARCH_SVG = {json.dumps(svg)};\n" if VIDEO else svg)

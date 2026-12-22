@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, Check } from "lucide-react";
 
 // One design system for every explanation block in the blog (static figures and walkthroughs).
-export const figureClass = "my-8 rounded-xl border border-border bg-card/70 p-4 sm:p-6";
-export const panelClass = "rounded-lg border border-border/70 bg-background/60";
-export const labelClass = "font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground";
+export const figureClass = "bg-card p-4 sm:p-7";
+export const panelClass = " border border-border/70 bg-background/60";
+export const labelClass = "text-xs text-muted-foreground";
 export const noteClass = "mb-0 mt-4 border-t border-border/70 pt-3 text-xs leading-relaxed text-muted-foreground";
 
 export function FigureCaption({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
   return (
     <figcaption className="mb-4">
       <span className={`block ${labelClass}`}>{kicker}</span>
-      <span className="mt-1 block font-heading text-lg font-medium leading-snug text-foreground">{title}</span>
+      <span className="mt-1 block font-serif text-2xl leading-tight text-foreground">{title}</span>
       {children && <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{children}</span>}
     </figcaption>
   );
@@ -42,7 +42,7 @@ export function ChunkingFigure() {
             <span className="font-mono text-[0.6875rem] text-muted-foreground">CHUNK {chunk.id}</span>
             <p className="mb-0 text-sm leading-relaxed text-foreground/85">
               {chunk.start}{" "}
-              <span className="rounded bg-signal/10 px-1 py-0.5 font-medium text-signal">{chunk.overlap}</span>
+              <span className=" bg-signal/10 px-1 py-0.5 font-medium text-signal">{chunk.overlap}</span>
             </p>
             {index < chunks.length - 1 && <span className="col-start-2 text-[0.6875rem] text-muted-foreground">shared with the next chunk →</span>}
           </div>
@@ -66,9 +66,9 @@ const headWeights = [
 
 export function MultiHeadFigure() {
   const heads = [
-    { name: "Head 1", focus: "nearby words", color: "bg-sky-500" },
-    { name: "Head 2", focus: "subject ↔ verb", color: "bg-violet-500" },
-    { name: "Head h", focus: "learned relation", color: "bg-amber-500" },
+    { name: "Head 1", focus: "nearby words", color: "bg-signal" },
+    { name: "Head 2", focus: "subject ↔ verb", color: "bg-signal" },
+    { name: "Head h", focus: "learned relation", color: "bg-signal" },
   ];
   return (
     <figure className={figureClass} aria-label="Multi-head attention runs independent attention heads in parallel, then concatenates and projects their outputs">
@@ -85,7 +85,7 @@ export function MultiHeadFigure() {
             </div>
             <div className="mt-3 grid grid-cols-4 gap-1.5 text-center" aria-hidden="true">
               {headWeights[headIndex].map((weight, index) => (
-                <span key={index} className="h-7 rounded-md bg-signal" style={{ opacity: 0.12 + weight }} />
+                <span key={index} className="h-7 bg-signal" style={{ opacity: 0.12 + weight }} />
               ))}
               {tokens.map((token) => (
                 <span key={token} className="text-[0.6875rem] text-muted-foreground">{token}</span>
@@ -95,11 +95,11 @@ export function MultiHeadFigure() {
         ))}
       </div>
       <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
-        <div className="rounded-md border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">Concatenate head outputs</div>
+        <div className=" border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">Concatenate head outputs</div>
         <FlowArrow />
-        <div className="rounded-md border border-signal/30 bg-signal/[0.08] px-3 py-2 text-center text-xs font-medium text-signal">Output projection W<sup>O</sup></div>
+        <div className=" border border-signal/30 bg-signal/[0.08] px-3 py-2 text-center text-xs font-medium text-signal">Output projection W<sup>O</sup></div>
         <FlowArrow />
-        <div className="rounded-md border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">One d<sub>model</sub> representation</div>
+        <div className=" border border-border bg-background/70 px-3 py-2 text-center text-xs text-foreground">One d<sub>model</sub> representation</div>
       </div>
       <p className={noteClass}>Each head has its own Q, K and V projections. Three heads are shown for clarity; the original Transformer uses eight.</p>
     </figure>
@@ -125,7 +125,7 @@ function ValueGrid({ rows, labels, tone }: { rows: number[][]; labels: string[];
     <div className="grid grid-cols-[2.25rem_repeat(8,minmax(0,1fr))] items-center gap-1" aria-hidden="true">
       {rows.flatMap((row, r) => [
         <span key={`l${r}`} className="text-[0.6875rem] leading-none text-muted-foreground">{labels[r]}</span>,
-        ...row.map((value, c) => <span key={`${r}-${c}`} className={`h-3 rounded-[3px] ${tone}`} style={{ opacity: 0.15 + value * 0.85 }} />),
+        ...row.map((value, c) => <span key={`${r}-${c}`} className={`h-3 ${tone}`} style={{ opacity: 0.15 + value * 0.85 }} />),
       ])}
     </div>
   );
@@ -143,8 +143,8 @@ export function PositionalEncodingFigure() {
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
         {parts.map((part, index) => [
           index > 0 && <span key={`op${index}`} className="flex items-center justify-center font-mono text-base text-signal" aria-hidden="true">{index === 1 ? "+" : "="}</span>,
-          <div key={part.label} className={`flex min-w-0 flex-col gap-2.5 p-3 ${part.accent ? "rounded-lg border border-signal/30 bg-signal/[0.06]" : panelClass}`}>
-            <span className={`font-mono text-[0.6875rem] uppercase tracking-[0.08em] ${part.accent ? "text-signal" : "text-muted-foreground"}`}>{part.label}</span>
+          <div key={part.label} className={`flex min-w-0 flex-col gap-2.5 p-3 ${part.accent ? " border border-signal/30 bg-signal/[0.06]" : panelClass}`}>
+            <span className={`font-mono text-[0.6875rem] ${part.accent ? "text-signal" : "text-muted-foreground"}`}>{part.label}</span>
             <ValueGrid rows={part.rows} labels={part.labels} tone={part.tone} />
             <span className="mt-auto text-[0.6875rem] text-muted-foreground">{part.detail}</span>
           </div>,
@@ -160,14 +160,14 @@ export function PositionalEncodingFigure() {
 
 function SublayerRow({ label, core, add, formula }: { label: string; core: string; add: string; formula: string }) {
   return (
-    <div className="rounded-lg border border-signal/25 bg-signal/[0.035] p-3">
+    <div className=" border border-signal/25 bg-signal/[0.035] p-3">
       <div className={`mb-2 ${labelClass}`}>{label}</div>
       <div className="grid items-center gap-1.5 sm:grid-cols-[1fr_auto_1.2fr_auto_1fr]">
-        <span className="rounded-md border border-border bg-background px-2 py-2 text-center text-xs text-muted-foreground">LayerNorm</span>
+        <span className=" border border-border bg-background px-2 py-2 text-center text-xs text-muted-foreground">LayerNorm</span>
         <FlowArrow />
-        <span className="rounded-md border border-signal/30 bg-signal/[0.08] px-2 py-2 text-center text-xs font-medium text-signal">{core}</span>
+        <span className=" border border-signal/30 bg-signal/[0.08] px-2 py-2 text-center text-xs font-medium text-signal">{core}</span>
         <FlowArrow />
-        <span className="rounded-md border border-border bg-background px-2 py-2 text-center text-xs text-foreground">⊕ {add}</span>
+        <span className=" border border-border bg-background px-2 py-2 text-center text-xs text-foreground">⊕ {add}</span>
       </div>
       <div className="mt-2 text-center font-mono text-[0.6875rem] text-muted-foreground">{formula}</div>
     </div>
@@ -179,14 +179,14 @@ export function TransformerBlockFigure() {
     <figure className={figureClass} aria-label="Pre-layer-normalization Transformer encoder block with self-attention and feed-forward sublayers inside residual connections">
       <FigureCaption kicker="Inside one encoder block · Pre-LN" title="Two sublayers update the stream; each keeps a direct residual path." />
       <div className="mx-auto max-w-xl space-y-2">
-        <div className="flex justify-center"><span className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground">Input x</span></div>
+        <div className="flex justify-center"><span className=" border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground">Input x</span></div>
         <FlowArrow vertical />
         <SublayerRow label="Sublayer 1" core="Multi-head attention" add="add x" formula="x₁ = x + MHA(LN(x))" />
         <FlowArrow vertical />
         <SublayerRow label="Sublayer 2" core="Feed-forward network" add="add x₁" formula="x₂ = x₁ + FFN(LN(x₁))" />
         <FlowArrow vertical />
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-md border border-signal/30 bg-signal/[0.08] px-3 py-1.5 text-xs font-medium text-signal">Output x₂</span>
+          <span className=" border border-signal/30 bg-signal/[0.08] px-3 py-1.5 text-xs font-medium text-signal">Output x₂</span>
           <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[0.6875rem] text-muted-foreground">repeat N times</span>
         </div>
       </div>
@@ -199,18 +199,18 @@ function StackColumn({ name, input, layers, output }: { name: string; input: str
   return (
     <div className={`flex min-w-0 flex-col p-3.5 ${panelClass}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-foreground">{name}</span>
+        <span className="text-xs font-semibold text-foreground">{name}</span>
         <span className="font-mono text-[0.6875rem] text-muted-foreground">× N layers</span>
       </div>
-      <div className="rounded-md border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">{input}</div>
+      <div className=" border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">{input}</div>
       <div className="my-1"><FlowArrow vertical /></div>
-      <div className="space-y-1.5 rounded-md border border-border/80 p-2">
+      <div className="space-y-1.5 border border-border/80 p-2">
         {layers.map((layer) => (
-          <div key={layer.text} className={`rounded-md border px-2 py-1.5 text-center text-xs ${layer.accent ? "border-signal/30 bg-signal/[0.08] font-medium text-signal" : "border-border bg-background/70 text-muted-foreground"}`}>{layer.text}</div>
+          <div key={layer.text} className={` border px-2 py-1.5 text-center text-xs ${layer.accent ? "border-signal/30 bg-signal/[0.08] font-medium text-signal" : "border-border bg-background/70 text-muted-foreground"}`}>{layer.text}</div>
         ))}
       </div>
       <div className="my-1"><FlowArrow vertical /></div>
-      <div className="rounded-md border border-signal/25 bg-signal/10 px-3 py-2 text-center text-xs font-medium text-signal">{output}</div>
+      <div className=" border border-signal/25 bg-signal/10 px-3 py-2 text-center text-xs font-medium text-signal">{output}</div>
     </div>
   );
 }

@@ -1,40 +1,41 @@
 #!/usr/bin/env bash
-# Renders the blog explainer videos into public/videos/.
+# Renders the blog explainer videos into public/videos/, each once per theme: <name>.mp4 and <name>-dark.mp4.
 # usage: scripts/videos/render.sh [transformer-architecture] [transformer-post-summary] [rag-explainer]   (default: all)
-#        AUDIO_ONLY=1 scripts/videos/render.sh …   re-score and re-mux, reusing the rendered frames and posters
+#        MUSIC_ONLY=1 scripts/videos/render.sh …   re-score, reusing the frames already rendered
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=../../public/videos
 mkdir -p build "$OUT"
+./music.sh
 python3 transformer-diagram.py video build/arch-svg.js
 
-render() { # name page variant poster-time crf music-style aac-bitrate
-  local name=$1 page=$2 variant=$3 poster=$4 crf=$5 style=$6 abr=$7
-  if [ -z "${AUDIO_ONLY:-}" ] || [ ! -f "build/$name.video.mp4" ]; then
-    CRF=$crf node capture.mjs "$page" "$variant" video "build/$name.video.mp4" "build/$name.cues.json"
+render() { # name page variant crf recording from to
+  local name=$1 raw="build/$1.wav" theme gain light dark
+  if [ -z "${MUSIC_ONLY:-}" ]; then
+    CRF=$4 THEME=light node capture.mjs "$2" "$3" video "build/$name.video.mp4" "build/$name.timing.json" & light=$!
+    CRF=$4 THEME=dark node capture.mjs "$2" "$3" video "build/$name-dark.video.mp4" "build/$name-dark.timing.json" & dark=$!
+    wait $light && wait $dark
   fi
-  python3 soundtrack.py "build/$name.cues.json" "$style" "build/$name.wav"
-  # two-pass loudnorm: measure, then apply linearly so the mix keeps its dynamics
-  local m mi mtp mlra mth off
-  m=$(ffmpeg -hide_banner -i "build/$name.wav" -af loudnorm=I=-20:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')
-  read -r mi mtp mlra mth off < <(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["input_i"], d["input_tp"], d["input_lra"], d["input_thresh"], d["target_offset"])' <<<"$m")
-  ffmpeg -y -hide_banner -nostats -i "build/$name.video.mp4" -i "build/$name.wav" -map 0:v -map 1:a -c:v copy \
-    -af "loudnorm=I=-20:TP=-1.5:LRA=11:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$off:linear=true:print_format=json" \
-    -ar 44100 -c:a aac -b:a "$abr" -movflags +faststart -shortest "$OUT/$name.mp4" 2>&1 | grep -o '"normalization_type" : "[a-z]*"' || true
-  if [ -z "${AUDIO_ONLY:-}" ]; then
-    node capture.mjs "$page" "$variant" stills build "$poster" clean
-    ffmpeg -y -v error -i "build/$variant-$poster.png" -q:v 3 "$OUT/$name-poster.jpg"
-  fi
-  echo "$name: $(du -h "$OUT/$name.mp4" | cut -f1)"
+  uv run -q --no-project music.py "build/music/$5" "$6" "$7" "build/$name.timing.json" "$raw"
+  # quiet enough to read by: one gain to -20 LUFS, so the playing keeps its own dynamics
+  gain=$(ffmpeg -hide_banner -nostats -i "$raw" -af ebur128=framelog=quiet -f null - 2>&1 | awk '/I:/ {print -20 - $2}')
+  for theme in "" -dark; do
+    ffmpeg -y -v error -i "build/$name$theme.video.mp4" -i "$raw" -map 0:v -map 1:a -c:v copy -af "volume=${gain}dB" -c:a aac -b:a 160k \
+      -movflags +faststart "$OUT/$name$theme.mp4"
+    echo "$name$theme: $(du -h "$OUT/$name$theme.mp4" | cut -f1)"
+  done
+  ffmpeg -y -v error -i "build/$name.video.mp4" -frames:v 1 -vf scale=1280:-2 -q:v 3 "$OUT/$name.jpg" # the opening card, for search results
 }
 
-targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(transformer-architecture transformer-post-summary rag-explainer)
-for t in "${targets[@]}"; do
+[ $# -eq 0 ] && set -- transformer-architecture transformer-post-summary rag-explainer
+jobs=()
+for t in "$@"; do
   case $t in
-    transformer-architecture) render "$t" transformer.html arch 119 25 transformer-arch 96k ;;
-    transformer-post-summary) render "$t" transformer.html post 6 27 transformer-post 80k ;;
-    rag-explainer) render "$t" rag.html rag 6.5 26 rag 96k ;;
+    transformer-architecture) render "$t" transformer.html arch 25 goldberg-2.mp3 0 123.7 & ;;
+    transformer-post-summary) render "$t" transformer.html post 26 goldberg-aria.mp3 1.6 221.1 & ;; # the aria, its first half repeated
+    rag-explainer) render "$t" rag.html rag 25 prelude-c-major.flac 1.3 162.9 & ;;
     *) echo "unknown video: $t" >&2; exit 1 ;;
   esac
+  jobs+=($!)
 done
+for job in "${jobs[@]}"; do wait "$job"; done

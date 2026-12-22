@@ -1,3 +1,20 @@
 # Blog explainer videos
 
-Run `scripts/videos/render.sh` from the repo root to regenerate every video in `public/videos/`, or name the ones you want: `transformer-architecture`, `transformer-post-summary`, `rag-explainer`. It needs Google Chrome (override the path with `CHROME=`), ffmpeg, Node 20+, and Python 3 with numpy and scipy, and it uses the KaTeX already in `node_modules`. Each video is an HTML page (`transformer.html?v=arch|post`, `rag.html`) built on `common.js`, which turns scenes and caption beats into a timeline and exposes `render(t)`. `capture.mjs` drives headless Chrome frame by frame at 30 fps, encodes the frames to H.264, and writes the cue timeline (scene cuts, beats, pops) to JSON. `soundtrack.py <cues.json> <style> <out.wav>` scores the music from that same JSON. There are three styles: `transformer-post` (D minor, 78 BPM), `transformer-arch` (the same theme in E minor, 86 BPM) and `rag` (swung lo-fi in F major, 90 BPM). Each scene gets a whole number of bars, plus at most one 2-beat bar, so phrases turn around and resolve exactly on the scene cuts. Caption beats and element reveals get chimes and plucks in the current chord at the exact cue times, and all voices, delay and reverb are synthesized with numpy and scipy. `render.sh` then normalizes the audio to −20 LUFS and −1.5 dBTP with linear two-pass loudnorm, muxes AAC with `+faststart`, and exports a clean poster frame. Use `AUDIO_ONLY=1 scripts/videos/render.sh` to re-score and re-mux without re-rendering frames or posters. `transformer-diagram.py` is the single source for the encoder–decoder diagram: `cover` writes the blog cover SVG and `video` writes the grouped version the pages animate. Intermediate files go to `scripts/videos/build/`, which git ignores. To change a video, edit the scene's `beats` (duration and caption) or its `vis` function, preview single frames with `node capture.mjs <page> <variant> stills <dir> 12,30.5`, and re-run `render.sh`.
+`scripts/videos/render.sh` regenerates every video in `public/videos/`, or only the ones you name: `transformer-architecture`,
+`transformer-post-summary`, `rag-explainer`. Each is rendered once per theme (`<name>.mp4`, `<name>-dark.mp4`), with its opening
+card as a picture for search results (`<name>.jpg`). It takes about ten minutes and needs Google Chrome (override the path with
+`CHROME=`), ffmpeg, Node 22, Python 3 and [uv](https://docs.astral.sh/uv/).
+
+**Pictures.** Each video is an HTML page (`transformer.html?v=arch|post`, `rag.html`) built on `common.js`, which turns scenes and
+caption beats into a timeline and exposes `render(t)`. Colours, type and the opening card come from `common.css` and match the
+site; `.film` in `src/app/globals.css` repeats the opening card, so pressing play on the page changes nothing until it lifts.
+`capture.mjs` drives headless Chrome frame by frame at 60 fps and encodes H.264. `transformer-diagram.py` is the single source for
+the encoder–decoder diagram: `cover` writes the blog cover SVG and `video` the grouped version the pages animate.
+
+**Music.** `music.sh` fetches three recordings of Bach by Kimiko Ishizaka, which she released under CC0: the C major Prelude (RAG),
+the Goldberg Aria (whole post) and Goldberg Variation 2 (architecture). `music.py` nudges the tempo by up to ten per cent, pitch
+unchanged, so the last chord falls exactly as the closing card comes up. The level is −20 LUFS, quiet enough to read by.
+
+To change a video, edit the scene's `beats` (duration and caption) or its `vis` function, look at single frames with
+`THEME=dark node capture.mjs <page> <variant> stills <dir> 12,30.5`, run `render.sh`, and update `length` where the article embeds
+it. `MUSIC_ONLY=1` puts new music on the frames already rendered. Intermediate files go to `build/`, which git ignores.

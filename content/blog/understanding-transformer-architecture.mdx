@@ -19,12 +19,7 @@ In this post, we'll go through the complete mathematical formulation of the Tran
 This post assumes familiarity with basic deep learning concepts like neural networks, gradient descent, embedding layers, and linear algebra. If you're new to deep learning, I recommend starting with a foundational course first.
 </Callout>
 
-<figure>
-  <video className="w-full rounded-xl border border-border bg-secondary/40" controls playsInline preload="metadata" poster="/videos/transformer-post-summary-poster.jpg" aria-label="Animated summary of this post: recurrence, embeddings, attention, masking, multi-head attention, feed-forward layers, normalization, positional encoding, the encoder-decoder, training, complexity and modern LLMs">
-    <source src="/videos/transformer-post-summary.mp4" type="video/mp4" />
-  </video>
-  <figcaption className="mt-3 text-center text-sm text-muted-foreground">The whole post in about three minutes, built up step by step: from Q·Kᵀ and softmax to masking, heads and positional encodings.</figcaption>
-</figure>
+<VideoPlayer name="transformer-post-summary" title="Understanding|the Transformer" length="3:21" uploaded="2026-12-22" label="Animated summary of this post: recurrence, embeddings, attention, masking, multi-head attention, feed-forward layers, normalization, positional encoding, the encoder-decoder, training, complexity and modern LLMs" caption="The whole post in about three minutes, built up step by step: from Q·Kᵀ and softmax to masking, heads and positional encodings." />
 
 ## The Problem with Recurrence
 
@@ -381,7 +376,7 @@ class SinusoidalPositionalEncoding(nn.Module):
 
 ### Modern Alternatives
 
-- **Learned Positional Embeddings**: BERT and GPT use a learned embedding table $W_P \in \mathbb{R}^{n_{\max} \times d_{\text{model}}}$. Simpler but limited to the maximum length seen during training.
+- **Learned Positional Embeddings**: BERT and GPT use a learned embedding table $W_P \in \mathbb{R}^{n_{\text{max}} \times d_{\text{model}}}$. Simpler but limited to the maximum length seen during training.
 - **Rotary Position Embeddings (RoPE)**: Used in LLaMA, Mistral, and most modern LLMs. RoPE encodes position through rotation matrices applied to query and key vectors, naturally capturing relative positions:
 
 $$
@@ -474,12 +469,7 @@ This allows each decoder position to attend over all encoder positions, learning
 
 To see every block of the original architecture in order, including the residual paths and where cross-attention gets its queries, keys and values, here is a guided walkthrough:
 
-<figure>
-  <video className="w-full rounded-xl border border-border bg-secondary/40" controls playsInline preload="metadata" poster="/videos/transformer-architecture-poster.jpg" aria-label="Animated walkthrough of the Transformer encoder-decoder, highlighting each block from input embedding to output probabilities">
-    <source src="/videos/transformer-architecture.mp4" type="video/mp4" />
-  </video>
-  <figcaption className="mt-3 text-center text-sm text-muted-foreground">Architecture walkthrough: the encoder–decoder from “Attention Is All You Need”, one block at a time.</figcaption>
-</figure>
+<VideoPlayer name="transformer-architecture" title="The Transformer,|block by block" length="2:06" uploaded="2026-12-22" label="Animated walkthrough of the Transformer encoder-decoder, highlighting each block from input embedding to output probabilities" caption="Architecture walkthrough: the encoder–decoder from “Attention Is All You Need”, one block at a time." />
 
 ## Training: The Loss Function
 
