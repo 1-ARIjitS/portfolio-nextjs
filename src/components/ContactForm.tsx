@@ -56,7 +56,7 @@ export default function ContactForm() {
       ))}
       <label className="field sm:col-span-2">
         <span>Message *</span>
-        <textarea name="message" rows={5} required />
+        <textarea name="message" rows={4} required />
       </label>
       <div className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2">
         <button type="submit" disabled={status === "sending"} className="button">

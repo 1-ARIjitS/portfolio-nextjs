@@ -275,13 +275,18 @@ export default function Home() {
       <Moments />
 
       <Section id="contact" title="Contact">
-        <div className="contact">
+        <div className="cards contact">
           <ul>
             {contact.map(({ label, value, href }) => (
-              <li key={label}>
-                <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
-                  <span className="small block">{label}</span>
-                  <span className="heading">{value}</span>
+              <li key={label} className="card">
+                <p className="small">{label}</p>
+                <a
+                  href={href}
+                  target={href.startsWith("http") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  className="heading cover-link"
+                >
+                  {value}
                 </a>
               </li>
             ))}
